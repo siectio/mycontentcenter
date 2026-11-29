@@ -445,6 +445,10 @@
           <span>Today's Focus</span>
           <span class="phase-tag">Live</span>
         </li>
+        <li class="nav-item" data-view="goals" onclick="navigateTo('goals')">
+          <span>Goals &amp; PhD/Papers</span>
+          <span class="phase-tag">New</span>
+        </li>
         <li class="nav-item" data-view="ideas" onclick="navigateTo('ideas')">
           <span>Idea Management</span>
           <span class="phase-tag">Live</span>
@@ -520,12 +524,28 @@
               <option value="Personal Threads">Personal Threads</option>
               <option value="Dev.Impact">Dev.Impact</option>
               <option value="Digital Product">Digital Product</option>
+              <option value="PhD Prep">PhD Prep</option>
+              <option value="Academic Paper">Academic Paper</option>
             </select>
           </div>
           <div class="form-group">
             <label class="form-label">Tautan Produk / Ref ID</label>
             <select class="select" id="taskRefId">
               <option value="">-- Tidak ada --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Goal Terkait (Opsional)</label>
+            <select class="select" id="taskGoalId" onchange="onTaskGoalChange()">
+              <option value="">-- Tanpa Goal --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Project / PhD / Paper (Opsional)</label>
+            <select class="select" id="taskProjectId" onchange="onTaskProjectChange()">
+              <option value="">-- Tanpa Project --</option>
             </select>
           </div>
         </div>
@@ -982,6 +1002,149 @@
     </div>
   </div>
 
+  <!-- MODAL 6: GOAL EDITOR -->
+  <div class="modal-backdrop" id="goalModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div class="card-title" id="goalModalTitle">Tambah Goal</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('goalModal')">✕</button>
+      </div>
+      <form id="goalForm" onsubmit="handleSaveGoal(event)">
+        <input type="hidden" id="goalId">
+        <div class="form-group">
+          <label class="form-label">Judul Goal *</label>
+          <input type="text" class="input" id="goalTitle" placeholder="Contoh: Lolos PhD Ekonomi / Terbit 2 Paper" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Domain</label>
+            <select class="select" id="goalDomain">
+              <option value="PhD Prep">PhD Prep</option>
+              <option value="Academic Paper">Academic Paper</option>
+              <option value="Dev.Impact">Dev.Impact</option>
+              <option value="Personal Threads">Personal Threads</option>
+              <option value="Digital Product">Digital Product</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Horizon</label>
+            <select class="select" id="goalHorizon">
+              <option value="2026-2027">2026–2027</option>
+              <option value="1 Year">1 Tahun</option>
+              <option value="Semester">Semester</option>
+              <option value="Long-Term">Jangka Panjang</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="select" id="goalStatus">
+              <option value="Active">Active</option>
+              <option value="Paused">Paused</option>
+              <option value="Achieved">Achieved</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Tanggal</label>
+            <input type="date" class="input" id="goalTargetDate">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alasan Utama (Why It Matters)</label>
+          <input type="text" class="input" id="goalWhy" placeholder="Mengapa target ini penting setelah jam kerja?">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan</label>
+          <textarea class="textarea" id="goalNotes" rows="2"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('goalModal')">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveGoal">Simpan Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 7: PROJECT / PHD / PAPER EDITOR -->
+  <div class="modal-backdrop" id="projectModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div class="card-title" id="projectModalTitle">Tambah Project</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('projectModal')">✕</button>
+      </div>
+      <form id="projectForm" onsubmit="handleSaveProject(event)">
+        <input type="hidden" id="projectId">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tipe Project *</label>
+            <select class="select" id="projectType" onchange="updateProjectStageOptions()">
+              <option value="PhD">PhD Application / Prep</option>
+              <option value="Paper">Academic Paper</option>
+              <option value="Digital Product">Digital Product</option>
+              <option value="Content">Content / Series</option>
+              <option value="General">General Project</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Induk Goal</label>
+            <select class="select" id="projectGoalId">
+              <option value="">-- Tanpa Goal --</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Judul Project / Nama Aplikasi / Judul Paper *</label>
+          <input type="text" class="input" id="projectTitle" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tahap (Stage)</label>
+            <select class="select" id="projectStage"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="select" id="projectStatus">
+              <option value="Active">Active</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Target Universitas / Jurnal / Venue</label>
+            <input type="text" class="input" id="projectVenue" placeholder="Misal: ANU / Journal of Development Economics">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tenggat (Deadline)</label>
+            <input type="date" class="input" id="projectDeadline">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Calon Pembimbing / Co-authors</label>
+            <input type="text" class="input" id="projectCollaborators" placeholder="Nama supervisor atau rekan penulis">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Milestone Terdekat</label>
+            <input type="text" class="input" id="projectMilestone" placeholder="Misal: Kirim email inquiry / Finalisasi regresi">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan &amp; Daftar Persyaratan</label>
+          <textarea class="textarea" id="projectNotes" rows="3" placeholder="Daftar dokumen syarat, tautan Overleaf/Drive, atau catatan teknis..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('projectModal')">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProject">Simpan Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1072,6 +1235,9 @@
       productFilterStage: 'ALL',
       productFilterStatus: 'ALL',
       productSearch: '',
+      projectFilterType: 'ALL',
+      projectFilterGoal: 'ALL',
+      projectSearch: '',
       activeReviewDraft: null
     };
 
@@ -1115,6 +1281,7 @@
 
     const VIEW_TITLES = {
       today: "Today's Focus",
+      goals: 'Goals, Projects & PhD/Papers Tracker',
       ideas: 'Idea Management',
       personal: 'Personal Threads',
       devimpact: 'Dev.Impact',
@@ -1148,7 +1315,7 @@
       loadDashboard();
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-          ['taskModal', 'ideaModal', 'contentModal', 'seriesModal', 'productModal'].forEach(closeModal);
+          ['taskModal', 'ideaModal', 'contentModal', 'seriesModal', 'productModal', 'goalModal', 'projectModal'].forEach(closeModal);
         }
       });
     });
@@ -1191,6 +1358,7 @@
           document.getElementById('topbarDate').textContent =
             `${res.dayName}, ${res.todayStr} (Asia/Jakarta)`;
           populateProductDropdown();
+          populateGoalAndProjectDropdowns();
           renderCurrentView();
         })
         .withFailureHandler(err => {
@@ -1219,6 +1387,9 @@
       switch (APP_STATE.currentView) {
         case 'today':
           container.innerHTML = renderTodayView();
+          break;
+        case 'goals':
+          container.innerHTML = renderGoalsAndProjectsView();
           break;
         case 'ideas':
           container.innerHTML = renderIdeasView();
@@ -1249,6 +1420,8 @@
       if (norm === 'Personal') return '<span class="badge badge-personal">Personal Threads</span>';
       if (norm === 'Dev.Impact') return '<span class="badge badge-devimpact">Dev.Impact</span>';
       if (mod === 'Digital Product') return '<span class="badge badge-product">Digital Product</span>';
+      if (mod === 'PhD Prep') return '<span class="badge badge-product">PhD Prep</span>';
+      if (mod === 'Academic Paper') return '<span class="badge badge-devimpact">Academic Paper</span>';
       return '<span class="badge badge-general">General</span>';
     }
 
@@ -1984,6 +2157,8 @@
               <option value="Personal Threads" ${APP_STATE.taskFilterModule==='Personal Threads'?'selected':''}>Personal Threads</option>
               <option value="Dev.Impact" ${APP_STATE.taskFilterModule==='Dev.Impact'?'selected':''}>Dev.Impact</option>
               <option value="Digital Product" ${APP_STATE.taskFilterModule==='Digital Product'?'selected':''}>Digital Product</option>
+              <option value="PhD Prep" ${APP_STATE.taskFilterModule==='PhD Prep'?'selected':''}>PhD Prep</option>
+              <option value="Academic Paper" ${APP_STATE.taskFilterModule==='Academic Paper'?'selected':''}>Academic Paper</option>
               <option value="General" ${APP_STATE.taskFilterModule==='General'?'selected':''}>General</option>
             </select>
             <select class="select" onchange="APP_STATE.taskFilterStatus=this.value; renderCurrentView();">
@@ -2801,11 +2976,12 @@
 
     /* ==================== TASK & CALENDAR HANDLERS ==================== */
 
-    function openTaskModal(taskId) {
+    function openTaskModal(taskId, preset) {
       const form = document.getElementById('taskForm');
       form.reset();
       document.getElementById('taskId').value = '';
       populateProductDropdown();
+      populateGoalAndProjectDropdowns();
 
       if (taskId) {
         const task = (APP_STATE.data.tasks || []).find(t => t.task_id === taskId);
@@ -2815,6 +2991,8 @@
           document.getElementById('taskTitle').value = task.title || '';
           document.getElementById('taskModule').value = task.module_source || 'General';
           document.getElementById('taskRefId').value = task.ref_id || '';
+          document.getElementById('taskGoalId').value = task.goal_id || '';
+          onTaskGoalChange(task.project_id || '');
           document.getElementById('taskPriority').value = task.priority || 'Medium';
           document.getElementById('taskStatus').value = task.status || 'To Do';
           document.getElementById('taskDueDate').value = task.due_date || '';
@@ -2826,6 +3004,12 @@
         }
       } else {
         document.getElementById('taskModalTitle').textContent = 'Tambah Tugas & Time-Block';
+        if (preset) {
+          if (preset.title) document.getElementById('taskTitle').value = preset.title;
+          if (preset.module_source) document.getElementById('taskModule').value = preset.module_source;
+          if (preset.goal_id) document.getElementById('taskGoalId').value = preset.goal_id;
+          onTaskGoalChange(preset.project_id || '');
+        }
       }
       document.getElementById('taskModal').classList.add('open');
     }
@@ -2844,6 +3028,8 @@
         title: document.getElementById('taskTitle').value.trim(),
         module_source: document.getElementById('taskModule').value,
         ref_id: document.getElementById('taskRefId').value,
+        goal_id: document.getElementById('taskGoalId').value,
+        project_id: document.getElementById('taskProjectId').value,
         priority: document.getElementById('taskPriority').value,
         status: document.getElementById('taskStatus').value,
         due_date: document.getElementById('taskDueDate').value,
@@ -3184,6 +3370,399 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
+    /* ==================== GOALS, PROJECTS & PHD/PAPERS VIEW (PHASE 1) ==================== */
+
+    const PROJECT_STAGES_BY_TYPE = {
+      PhD: [
+        'Exploration & Target List',
+        'Supervisor Outreach',
+        'Research Proposal Drafting',
+        'Documents & LoR Prep',
+        'Submitted / Interview',
+        'Decision'
+      ],
+      Paper: [
+        'Research Design & Literature',
+        'Data & Analysis',
+        'Drafting Manuscript',
+        'Co-author Review',
+        'Submitted to Venue',
+        'Revision / R&R',
+        'Accepted / Published'
+      ],
+      'Digital Product': ['Ideation', 'Outlining', 'Development', 'Editing & QA', 'Launched'],
+      Content: ['Planning', 'Drafting', 'Editing', 'Scheduled', 'Published'],
+      General: ['Planning', 'In Progress', 'Review', 'Completed']
+    };
+
+    function populateGoalAndProjectDropdowns() {
+      const data = APP_STATE.data || {};
+      const goals = data.goals || [];
+      const projects = data.projects || [];
+
+      const goalOptions = ['<option value="">-- Tanpa Goal --</option>'].concat(
+        goals.map(g => `<option value="${escapeHtml(g.goal_id)}">${escapeHtml(g.title)} (${escapeHtml(g.domain || '')})</option>`)
+      ).join('');
+
+      const taskGoalEl = document.getElementById('taskGoalId');
+      const projGoalEl = document.getElementById('projectGoalId');
+      if (taskGoalEl) taskGoalEl.innerHTML = goalOptions;
+      if (projGoalEl) projGoalEl.innerHTML = goalOptions;
+
+      const taskProjEl = document.getElementById('taskProjectId');
+      if (taskProjEl) {
+        taskProjEl.innerHTML = ['<option value="">-- Tanpa Project --</option>'].concat(
+          projects.map(p => `<option value="${escapeHtml(p.project_id)}">[${escapeHtml(p.project_type)}] ${escapeHtml(p.title)}</option>`)
+        ).join('');
+      }
+    }
+
+    function onTaskGoalChange(preserveProjectId) {
+      const selectedGoalId = document.getElementById('taskGoalId').value;
+      const projects = (APP_STATE.data && APP_STATE.data.projects) ? APP_STATE.data.projects : [];
+      const filtered = selectedGoalId
+        ? projects.filter(p => String(p.goal_id) === String(selectedGoalId) || String(p.project_id) === String(preserveProjectId || ''))
+        : projects;
+
+      const taskProjEl = document.getElementById('taskProjectId');
+      taskProjEl.innerHTML = ['<option value="">-- Tanpa Project --</option>'].concat(
+        filtered.map(p => `<option value="${escapeHtml(p.project_id)}">[${escapeHtml(p.project_type)}] ${escapeHtml(p.title)}</option>`)
+      ).join('');
+
+      if (preserveProjectId) {
+        taskProjEl.value = preserveProjectId;
+      }
+    }
+
+    function onTaskProjectChange() {
+      const selectedProjectId = document.getElementById('taskProjectId').value;
+      if (!selectedProjectId) return;
+      const projects = (APP_STATE.data && APP_STATE.data.projects) ? APP_STATE.data.projects : [];
+      const proj = projects.find(p => String(p.project_id) === String(selectedProjectId));
+      if (proj) {
+        if (proj.goal_id) {
+          document.getElementById('taskGoalId').value = proj.goal_id;
+        }
+        const modEl = document.getElementById('taskModule');
+        if (proj.project_type === 'PhD') modEl.value = 'PhD Prep';
+        else if (proj.project_type === 'Paper') modEl.value = 'Academic Paper';
+        else if (proj.project_type === 'Digital Product') modEl.value = 'Digital Product';
+      }
+    }
+
+    function renderGoalsAndProjectsView() {
+      const data = APP_STATE.data || {};
+      const goals = data.goals || [];
+      const projects = data.projects || [];
+      const tasks = data.tasks || [];
+
+      const goalMap = {};
+      goals.forEach(g => { goalMap[g.goal_id] = g; });
+
+      const filteredProjects = projects.filter(p => {
+        const matchType = APP_STATE.projectFilterType === 'ALL' || p.project_type === APP_STATE.projectFilterType;
+        const matchGoal = APP_STATE.projectFilterGoal === 'ALL' || String(p.goal_id) === String(APP_STATE.projectFilterGoal);
+        const q = (APP_STATE.projectSearch || '').toLowerCase();
+        const matchSearch = !q ||
+          String(p.title || '').toLowerCase().includes(q) ||
+          String(p.target_venue_institution || '').toLowerCase().includes(q) ||
+          String(p.supervisor_collaborators || '').toLowerCase().includes(q);
+        return matchType && matchGoal && matchSearch;
+      });
+
+      const goalsHtml = goals.length === 0
+        ? `<div class="card"><div class="empty-state">Belum ada Goal. Klik <strong>+ Goal Baru</strong> untuk menambahkan target utama (PhD, Paper, Dev.Impact, Personal Threads, Ebook Umrah).</div></div>`
+        : `<div class="grid-3">
+            ${goals.map(g => {
+              const linkedProjs = projects.filter(p => String(p.goal_id) === String(g.goal_id));
+              const linkedTasks = tasks.filter(t => String(t.goal_id) === String(g.goal_id) && t.status !== 'Done');
+              return `
+                <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                      <span class="badge badge-product">${escapeHtml(g.domain || 'General')}</span>
+                      <span style="font-size:11px; color:var(--text-secondary);">${escapeHtml(g.status || 'Active')}</span>
+                    </div>
+                    <h4 style="margin:8px 0 4px 0; font-size:14.5px;">${escapeHtml(g.title)}</h4>
+                    ${g.why_it_matters ? `<p style="font-size:12px; color:var(--text-secondary); margin:0 0 8px 0;">${escapeHtml(g.why_it_matters)}</p>` : ''}
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
+                      ${linkedProjs.length} Project · ${linkedTasks.length} Task aktif ${g.target_date ? `· Target: ${escapeHtml(g.target_date)}` : ''}
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-secondary btn-sm" onclick="openProjectModal('', '${escapeHtml(g.goal_id)}')">+ Project</button>
+                      <button class="btn btn-secondary btn-sm" onclick="openGoalModal('${escapeHtml(g.goal_id)}')">Edit</button>
+                      <button class="btn btn-danger btn-sm" onclick="confirmDeleteGoal('${escapeHtml(g.goal_id)}')">Hapus</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+      const projectsHtml = filteredProjects.length === 0
+        ? `<div class="card"><div class="empty-state">Tidak ada Project yang sesuai filter.</div></div>`
+        : filteredProjects.map(p => {
+            const parentGoal = goalMap[p.goal_id];
+            const openTasks = tasks.filter(t => String(t.project_id) === String(p.project_id) && t.status !== 'Done');
+            const nextTask = openTasks[0];
+            return `
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                      <span class="badge badge-product">${escapeHtml(p.project_type || 'General')}</span>
+                      <span class="badge badge-general">${escapeHtml(p.stage || 'Planning')}</span>
+                      <span style="font-size:11.5px; color:var(--text-secondary);">Status: <strong>${escapeHtml(p.status || 'Active')}</strong></span>
+                      ${parentGoal ? `<span style="font-size:11.5px; color:var(--text-secondary);">· Goal: ${escapeHtml(parentGoal.title)}</span>` : ''}
+                    </div>
+                    <div class="card-title">${escapeHtml(p.title)}</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Next Action</button>
+                    <button class="btn btn-secondary btn-sm" onclick="openProjectModal('${escapeHtml(p.project_id)}')">Edit</button>
+                    <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject('${escapeHtml(p.project_id)}')">Hapus</button>
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin-top:10px; font-size:12.5px; background:var(--bg-app); padding:10px; border-radius:8px;">
+                  <div><strong>Target Venue / Kampus:</strong><br>${escapeHtml(p.target_venue_institution || '-')}</div>
+                  <div><strong>Pembimbing / Co-authors:</strong><br>${escapeHtml(p.supervisor_collaborators || '-')}</div>
+                  <div><strong>Tenggat:</strong><br>${escapeHtml(p.deadline || '-')}</div>
+                  <div><strong>Milestone Terdekat:</strong><br>${escapeHtml(p.next_milestone || '-')}</div>
+                </div>
+
+                ${p.notes ? `<div class="snippet-box">${escapeHtml(p.notes)}</div>` : ''}
+
+                <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px;">
+                  <div>
+                    <strong>Next Action Aktif (${openTasks.length} terbuka):</strong>
+                    ${nextTask
+                      ? `<span>${escapeHtml(nextTask.title)} ${nextTask.due_date ? `(Due: ${escapeHtml(nextTask.due_date)})` : ''}</span>`
+                      : `<span style="color:var(--text-secondary);">Belum ada task aktif tertaut.</span>`}
+                  </div>
+                  ${nextTask
+                    ? `<button class="btn btn-secondary btn-sm" onclick="openTaskModal('${escapeHtml(nextTask.task_id)}')">Buka Task</button>`
+                    : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; font-size:15px;">1. Pilar Goals</h3>
+            <div style="font-size:12.5px; color:var(--text-secondary);">Peta target jangka panjang (Goal → Project → Task)</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="openGoalModal()">+ Goal Baru</button>
+            <button class="btn btn-primary btn-sm" onclick="openProjectModal()">+ Project / PhD / Paper</button>
+          </div>
+        </div>
+
+        ${goalsHtml}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:18px 0 12px 0;">
+          <h3 style="margin:0; font-size:15px;">2. Workspace Projects, PhD &amp; Papers</h3>
+          <div class="quick-bar">
+            <select class="select" onchange="APP_STATE.projectFilterType=this.value; renderCurrentView();">
+              <option value="ALL" ${APP_STATE.projectFilterType === 'ALL' ? 'selected' : ''}>Semua Tipe</option>
+              <option value="PhD" ${APP_STATE.projectFilterType === 'PhD' ? 'selected' : ''}>PhD Prep</option>
+              <option value="Paper" ${APP_STATE.projectFilterType === 'Paper' ? 'selected' : ''}>Academic Paper</option>
+              <option value="Digital Product" ${APP_STATE.projectFilterType === 'Digital Product' ? 'selected' : ''}>Digital Product</option>
+              <option value="Content" ${APP_STATE.projectFilterType === 'Content' ? 'selected' : ''}>Content</option>
+              <option value="General" ${APP_STATE.projectFilterType === 'General' ? 'selected' : ''}>General</option>
+            </select>
+            <select class="select" onchange="APP_STATE.projectFilterGoal=this.value; renderCurrentView();">
+              <option value="ALL">Semua Goal</option>
+              ${goals.map(g => `<option value="${escapeHtml(g.goal_id)}" ${String(APP_STATE.projectFilterGoal) === String(g.goal_id) ? 'selected' : ''}>${escapeHtml(g.title)}</option>`).join('')}
+            </select>
+            <input type="text" class="input" placeholder="Cari judul/venue/pembimbing..." value="${escapeHtml(APP_STATE.projectSearch)}" oninput="APP_STATE.projectSearch=this.value; renderCurrentView();">
+          </div>
+        </div>
+
+        ${projectsHtml}
+      `;
+    }
+
+    function openGoalModal(goalId) {
+      const form = document.getElementById('goalForm');
+      form.reset();
+      document.getElementById('goalId').value = '';
+
+      if (goalId) {
+        const goal = (APP_STATE.data.goals || []).find(g => String(g.goal_id) === String(goalId));
+        if (goal) {
+          document.getElementById('goalModalTitle').textContent = `Edit Goal (${goal.goal_id})`;
+          document.getElementById('goalId').value = goal.goal_id;
+          document.getElementById('goalTitle').value = goal.title || '';
+          document.getElementById('goalDomain').value = goal.domain || 'General';
+          document.getElementById('goalHorizon').value = goal.horizon || 'Long-Term';
+          document.getElementById('goalStatus').value = goal.status || 'Active';
+          document.getElementById('goalTargetDate').value = goal.target_date || '';
+          document.getElementById('goalWhy').value = goal.why_it_matters || '';
+          document.getElementById('goalNotes').value = goal.notes || '';
+        }
+      } else {
+        document.getElementById('goalModalTitle').textContent = 'Tambah Goal Baru';
+      }
+      document.getElementById('goalModal').classList.add('open');
+    }
+
+    function handleSaveGoal(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveGoal');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const payload = {
+        goal_id: document.getElementById('goalId').value,
+        title: document.getElementById('goalTitle').value.trim(),
+        domain: document.getElementById('goalDomain').value,
+        horizon: document.getElementById('goalHorizon').value,
+        status: document.getElementById('goalStatus').value,
+        target_date: document.getElementById('goalTargetDate').value,
+        why_it_matters: document.getElementById('goalWhy').value.trim(),
+        notes: document.getElementById('goalNotes').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Goal';
+          closeModal('goalModal');
+          showToast('Goal berhasil disimpan.');
+          loadDashboard();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Goal';
+          showToast('Error: ' + err.message);
+        })
+        .saveGoal(payload);
+    }
+
+    function confirmDeleteGoal(goalId) {
+      if (!confirm('Hapus Goal ini? Project yang tertaut tidak akan terhapus.')) return;
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Goal dihapus.');
+          loadDashboard();
+        })
+        .withFailureHandler(err => showToast('Error: ' + err.message))
+        .deleteGoal(goalId);
+    }
+
+    function updateProjectStageOptions(selectedStage) {
+      const type = document.getElementById('projectType').value || 'General';
+      const stages = PROJECT_STAGES_BY_TYPE[type] || PROJECT_STAGES_BY_TYPE.General;
+      const stageEl = document.getElementById('projectStage');
+      stageEl.innerHTML = stages.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (selectedStage && stages.indexOf(selectedStage) >= 0) {
+        stageEl.value = selectedStage;
+      }
+    }
+
+    function openProjectModal(projectId, presetGoalId) {
+      const form = document.getElementById('projectForm');
+      form.reset();
+      document.getElementById('projectId').value = '';
+      populateGoalAndProjectDropdowns();
+
+      if (projectId) {
+        const proj = (APP_STATE.data.projects || []).find(p => String(p.project_id) === String(projectId));
+        if (proj) {
+          document.getElementById('projectModalTitle').textContent = `Edit Project (${proj.project_id})`;
+          document.getElementById('projectId').value = proj.project_id;
+          document.getElementById('projectType').value = proj.project_type || 'General';
+          updateProjectStageOptions(proj.stage);
+          document.getElementById('projectGoalId').value = proj.goal_id || '';
+          document.getElementById('projectTitle').value = proj.title || '';
+          document.getElementById('projectStatus').value = proj.status || 'Active';
+          document.getElementById('projectVenue').value = proj.target_venue_institution || '';
+          document.getElementById('projectDeadline').value = proj.deadline || '';
+          document.getElementById('projectCollaborators').value = proj.supervisor_collaborators || '';
+          document.getElementById('projectMilestone').value = proj.next_milestone || '';
+          document.getElementById('projectNotes').value = proj.notes || '';
+        }
+      } else {
+        document.getElementById('projectModalTitle').textContent = 'Tambah Project / PhD / Paper';
+        document.getElementById('projectType').value = 'PhD';
+        updateProjectStageOptions();
+        if (presetGoalId) {
+          document.getElementById('projectGoalId').value = presetGoalId;
+        }
+      }
+      document.getElementById('projectModal').classList.add('open');
+    }
+
+    function handleSaveProject(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveProject');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const payload = {
+        project_id: document.getElementById('projectId').value,
+        goal_id: document.getElementById('projectGoalId').value,
+        title: document.getElementById('projectTitle').value.trim(),
+        project_type: document.getElementById('projectType').value,
+        stage: document.getElementById('projectStage').value,
+        status: document.getElementById('projectStatus').value,
+        deadline: document.getElementById('projectDeadline').value,
+        target_venue_institution: document.getElementById('projectVenue').value.trim(),
+        supervisor_collaborators: document.getElementById('projectCollaborators').value.trim(),
+        next_milestone: document.getElementById('projectMilestone').value.trim(),
+        notes: document.getElementById('projectNotes').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Project';
+          closeModal('projectModal');
+          showToast('Project berhasil disimpan.');
+          loadDashboard();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Project';
+          showToast('Error: ' + err.message);
+        })
+        .saveProject(payload);
+    }
+
+    function confirmDeleteProject(projectId) {
+      if (!confirm('Hapus Project ini? Tugas yang sudah tertaut tetap aman di sheet Tasks.')) return;
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Project dihapus.');
+          loadDashboard();
+        })
+        .withFailureHandler(err => showToast('Error: ' + err.message))
+        .deleteProject(projectId);
+    }
+
+    function triggerProjectNextAction(projectId) {
+      const proj = (APP_STATE.data.projects || []).find(p => String(p.project_id) === String(projectId));
+      if (!proj) return;
+
+      let moduleSource = 'General';
+      if (proj.project_type === 'PhD') moduleSource = 'PhD Prep';
+      else if (proj.project_type === 'Paper') moduleSource = 'Academic Paper';
+      else if (proj.project_type === 'Digital Product') moduleSource = 'Digital Product';
+
+      openTaskModal('', {
+        title: proj.next_milestone ? `[${proj.title}] ${proj.next_milestone}` : '',
+        module_source: moduleSource,
+        goal_id: proj.goal_id || '',
+        project_id: proj.project_id
+      });
+    }
+
   </script>
 </body>
 </html>
