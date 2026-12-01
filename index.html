@@ -446,7 +446,15 @@
           <span class="phase-tag">Live</span>
         </li>
         <li class="nav-item" data-view="goals" onclick="navigateTo('goals')">
-          <span>Goals &amp; PhD/Papers</span>
+          <span>Goals &amp; Roadmap</span>
+          <span class="phase-tag">Live</span>
+        </li>
+        <li class="nav-item" data-view="phd" onclick="navigateTo('phd')">
+          <span><span class="nav-dot" style="background:#0284C7"></span>PhD Prep</span>
+          <span class="phase-tag">New</span>
+        </li>
+        <li class="nav-item" data-view="papers" onclick="navigateTo('papers')">
+          <span><span class="nav-dot" style="background:#7C3AED"></span>Academic Papers</span>
           <span class="phase-tag">New</span>
         </li>
         <li class="nav-item" data-view="ideas" onclick="navigateTo('ideas')">
@@ -1134,8 +1142,30 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Catatan &amp; Daftar Persyaratan</label>
-          <textarea class="textarea" id="projectNotes" rows="3" placeholder="Daftar dokumen syarat, tautan Overleaf/Drive, atau catatan teknis..."></textarea>
+          <label class="form-label">Progres Penyelesaian: <strong id="projectProgressLabel">0%</strong></label>
+          <input type="range" id="projectProgress" min="0" max="100" value="0" style="width:100%;"
+            oninput="document.getElementById('projectProgressLabel').textContent = this.value + '%'">
+        </div>
+        <div id="phdChecklistSection" style="display:none; background:var(--bg-app); border:1px solid var(--border); padding:10px; border-radius:8px; margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🎓 Checklist Persyaratan Aplikasi PhD</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12.5px;">
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Research Proposal"> Research Proposal</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Academic CV"> Academic CV</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Statement of Purpose"> Statement of Purpose</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Transcripts & Certificates"> Transkrip &amp; Ijazah</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="IELTS / TOEFL"> Sertifikat Bahasa</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Letters of Recommendation"> 2–3 Surat Rekomendasi</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Supervisor Approval"> Konfirmasi Pembimbing</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="phd-chk" value="Scholarship / Funding"> Aplikasi Beasiswa</label>
+          </div>
+        </div>
+        <div id="paperPlanSection" style="display:none; background:var(--bg-app); border:1px solid var(--border); padding:10px; border-radius:8px; margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:6px;">📄 Rencana Riset Paper (Research Question, Data &amp; Identifikasi)</div>
+          <textarea class="textarea" id="projectPaperPlan" rows="3" placeholder="Tuliskan Research Question, sumber data (mis. Susenas/Sakernas/PODES), metode ekonometrika, dan kontribusi utama..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan Teknis &amp; Tautan Kerja (Overleaf / Drive)</label>
+          <textarea class="textarea" id="projectNotes" rows="2" placeholder="Tautan folder kerja, deadline jurnal/beasiswa, atau catatan penting..."></textarea>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button type="button" class="btn btn-secondary" onclick="closeModal('projectModal')">Batal</button>
@@ -1238,6 +1268,13 @@
       projectFilterType: 'ALL',
       projectFilterGoal: 'ALL',
       projectSearch: '',
+      phdTab: 'pipeline',
+      phdFilterStage: 'ALL',
+      phdSearch: '',
+      paperTab: 'plan',
+      paperFilterStage: 'ALL',
+      paperSearch: '',
+      weeklyTab: 'agenda',
       activeReviewDraft: null
     };
 
@@ -1281,7 +1318,9 @@
 
     const VIEW_TITLES = {
       today: "Today's Focus",
-      goals: 'Goals, Projects & PhD/Papers Tracker',
+      goals: 'Goals & Long-Term Roadmap',
+      phd: 'PhD Preparation & Applications',
+      papers: 'Academic Papers: Plan & Execution',
       ideas: 'Idea Management',
       personal: 'Personal Threads',
       devimpact: 'Dev.Impact',
@@ -1390,6 +1429,12 @@
           break;
         case 'goals':
           container.innerHTML = renderGoalsAndProjectsView();
+          break;
+        case 'phd':
+          container.innerHTML = renderPhdWorkspace();
+          break;
+        case 'papers':
+          container.innerHTML = renderPapersWorkspace();
           break;
         case 'ideas':
           container.innerHTML = renderIdeasView();
@@ -2287,7 +2332,34 @@
 
     function renderWeeklyReviewView() {
       const snap = computeLiveWeeklySnapshot();
+      const { todayStr, tasks, contents, projects, goals, projectLogs } = APP_STATE.data;
       const reviews = APP_STATE.data.weeklyReviews || [];
+
+      const days = getSevenDayWindow(todayStr);
+      const weekStart = days[0].dateStr;
+      const weekEnd = days[6].dateStr;
+
+      // Filter jadwal tugas & konten minggu ini (7 hari dari hari ini atau overdue yang belum selesai)
+      const scheduledWeekTasks = (tasks || []).filter(t => {
+        const d = t.scheduled_start ? t.scheduled_start.slice(0, 10) : (t.due_date || '');
+        if (!d) return false;
+        return (d >= weekStart && d <= weekEnd) || (d < weekStart && t.status !== 'Done');
+      }).sort((a, b) => {
+        const da = a.scheduled_start || a.due_date || '9999-12-31';
+        const db = b.scheduled_start || b.due_date || '9999-12-31';
+        return da.localeCompare(db);
+      });
+
+      const scheduledWeekContents = (contents || []).filter(c => {
+        if (!c.scheduled_at) return false;
+        const d = String(c.scheduled_at).slice(0, 10);
+        return d >= weekStart && d <= weekEnd;
+      }).sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)));
+
+      const activeProjects = (projects || []).filter(p => p.status !== 'Completed' && p.status !== 'Archived');
+      const goalMap = {};
+      (goals || []).forEach(g => { goalMap[g.goal_id] = g; });
+
       const draft = APP_STATE.activeReviewDraft || {
         review_id: '',
         week_range: snap.weekRange,
@@ -2300,6 +2372,129 @@
         next_week_priorities: ''
       };
 
+      // TAB 1: AUDIT JADWAL & AGENDA MINGGU INI
+      const agendaTasksHtml = scheduledWeekTasks.length ? scheduledWeekTasks.map(t => {
+        const isDone = t.status === 'Done';
+        const isOverdue = !isDone && t.due_date && t.due_date < todayStr;
+        const linkedProj = (projects || []).find(p => String(p.project_id) === String(t.project_id));
+        return `
+          <div class="task-item" style="flex-wrap:wrap;">
+            <div class="task-left">
+              <input type="checkbox" class="task-checkbox" ${isDone ? 'checked' : ''}
+                onchange="handleToggleTask('${t.task_id}', this.checked)">
+              <div>
+                <div class="task-title ${isDone ? 'done' : ''}">
+                  ${escapeHtml(t.title)}
+                  ${isOverdue ? '<span class="badge badge-high" style="margin-left:6px;">Overdue</span>' : ''}
+                </div>
+                <div class="task-meta">
+                  ${getModuleBadge(t.module_source)}
+                  ${linkedProj ? `<span class="badge badge-product">📁 ${escapeHtml(linkedProj.title)}</span>` : ''}
+                  ${t.scheduled_start ? `<span>🕒 Blok: <strong>${escapeHtml(t.scheduled_start)}</strong></span>` : ''}
+                  ${t.due_date ? `<span>📅 Due: ${escapeHtml(t.due_date)}</span>` : ''}
+                  <span>Status: <strong>${escapeHtml(t.status)}</strong></span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="openTaskModal('${t.task_id}')">Reschedule / Edit</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="empty-state">Tidak ada tugas terjadwal dalam 7 hari ke depan.</div>';
+
+      const agendaContentsHtml = scheduledWeekContents.length ? scheduledWeekContents.map(c => `
+        <div class="task-item" style="flex-wrap:wrap;">
+          <div>
+            <div class="task-title">${escapeHtml(c.hook || '(Tanpa hook)')}</div>
+            <div class="task-meta">
+              ${getModuleBadge(c.account)}
+              ${getContentStatusBadge(c.status)}
+              <span>🕒 Jadwal: <strong>${escapeHtml(c.scheduled_at)}</strong></span>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="openContentModal('${normalizeAccount(c.account)}', '${c.content_id}')">Buka Konten</button>
+        </div>
+      `).join('') : '<div class="empty-state">Tidak ada konten terjadwal dalam 7 hari ke depan.</div>';
+
+      // TAB 2: REVIEW & CHECK-IN PER PROJECT
+      const projectReviewCardsHtml = activeProjects.length ? activeProjects.map(p => {
+        const pTasks = (tasks || []).filter(t => String(t.project_id) === String(p.project_id));
+        const pDone = pTasks.filter(t => t.status === 'Done').length;
+        const pOpen = pTasks.filter(t => t.status !== 'Done');
+        const pLogs = (projectLogs || []).filter(l => String(l.project_id) === String(p.project_id));
+        const lastLog = pLogs[0];
+        const pct = Number(p.progress_pct) || 0;
+        const stages = PROJECT_STAGES_BY_TYPE[p.project_type] || PROJECT_STAGES_BY_TYPE.General;
+
+        return `
+          <div class="card" style="border-left:4px solid ${p.project_type === 'PhD' ? '#0284C7' : (p.project_type === 'Paper' ? '#7C3AED' : '#4F46E5')};">
+            <div class="card-header">
+              <div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                  <span class="badge badge-product">${escapeHtml(p.project_type)}</span>
+                  <span class="badge badge-general">${escapeHtml(p.stage)}</span>
+                  ${p.deadline ? `<span style="font-size:11.5px; color:var(--text-secondary);">🎯 Deadline: <strong>${escapeHtml(p.deadline)}</strong></span>` : ''}
+                </div>
+                <div class="card-title">${escapeHtml(p.title)}</div>
+              </div>
+              <div style="text-align:right; font-size:12px;">
+                <div>Progres: <strong>${pct}%</strong></div>
+                <div style="color:var(--text-secondary);">Task: ${pDone}/${pTasks.length} selesai</div>
+              </div>
+            </div>
+
+            <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+            ${lastLog ? `
+              <div style="background:var(--bg-app); padding:8px 10px; border-radius:6px; font-size:12px; margin:8px 0;">
+                <strong>Check-in Terakhir (${escapeHtml(lastLog.week_range || lastLog.logged_at)}):</strong>
+                ${escapeHtml(lastLog.done_this_week || '-')}
+                ${lastLog.blocker_notes ? `<br><span style="color:var(--color-danger);">Hambatan: ${escapeHtml(lastLog.blocker_notes)}</span>` : ''}
+              </div>
+            ` : ''}
+
+            <form onsubmit="handleSaveProjectCheckIn(event, '${escapeHtml(p.project_id)}')" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Update Tahap (Stage)</label>
+                  <select class="select" id="chkStage_${escapeHtml(p.project_id)}">
+                    ${stages.map(s => `<option value="${escapeHtml(s)}" ${p.stage === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Update Progres (%): <strong id="chkPctLbl_${escapeHtml(p.project_id)}">${pct}%</strong></label>
+                  <input type="range" id="chkPct_${escapeHtml(p.project_id)}" min="0" max="100" value="${pct}" style="width:100%; margin-top:8px;"
+                    oninput="document.getElementById('chkPctLbl_${escapeHtml(p.project_id)}').textContent = this.value + '%'">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Kemajuan Minggu Ini (Done This Week)</label>
+                  <input type="text" class="input" id="chkDone_${escapeHtml(p.project_id)}" placeholder="Apa yang berhasil dikerjakan pada project ini?">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Hambatan / Blocker (Jika ada)</label>
+                  <input type="text" class="input" id="chkBlocker_${escapeHtml(p.project_id)}" placeholder="Misal: Menunggu balasan co-author / data belum bersih">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Fokus Utama Minggu Depan (Next Milestone)</label>
+                <input type="text" class="input" id="chkNext_${escapeHtml(p.project_id)}" value="${escapeHtml(p.next_milestone || '')}" placeholder="Langkah konkret untuk pekan depan...">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-size:11.5px; color:var(--text-secondary);">${pOpen.length} task terbuka tertaut</span>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Jadwalkan Task</button>
+                  <button type="submit" class="btn btn-primary btn-sm">💾 Simpan Check-in Project</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        `;
+      }).join('') : '<div class="card"><div class="empty-state">Belum ada Project aktif (PhD / Paper / Produk).</div></div>';
+
+      // TAB 3: REFLEKSI & ARSIP
       const historyHtml = reviews.length ? reviews.map(r => `
         <div class="task-item" style="flex-wrap:wrap;">
           <div style="flex:1; min-width:260px;">
@@ -2311,14 +2506,121 @@
               <span>📊 ${escapeHtml(r.planned_vs_done)}</span>
             </div>
             ${r.weekly_targets ? `<div class="snippet-box"><strong>Target Minggu Itu:</strong> ${escapeHtml(r.weekly_targets)}</div>` : ''}
-            ${r.next_week_priorities ? `<div class="snippet-box" style="border-left:3px solid var(--color-success);"><strong>Prioritas Berikutnya:</strong>\n${escapeHtml(r.next_week_priorities)}</div>` : ''}
+            ${r.next_week_priorities ? `<div class="snippet-box" style="border-left:3px solid var(--color-success);"><strong>Prioritas Berikutnya:</strong>
+${escapeHtml(r.next_week_priorities)}</div>` : ''}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="loadReviewIntoForm('${r.review_id}')">Buka / Edit</button>
             <button class="btn btn-danger btn-sm" onclick="handleDeleteWeeklyReview('${r.review_id}')">Hapus</button>
           </div>
         </div>
-      `).join('') : '<div class="empty-state">Belum ada riwayat Weekly Review tersimpan. Isi formulir di atas setiap hari Minggu pukul 16:00 WIB.</div>';
+      `).join('') : '<div class="empty-state">Belum ada riwayat Weekly Review tersimpan.</div>';
+
+      let activeTabContent = '';
+      if (APP_STATE.weeklyTab === 'agenda') {
+        activeTabContent = `
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">🗓️ Audit Jadwal Tugas (7 Hari &amp; Overdue)</div>
+                <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Jadwalkan Tugas</button>
+              </div>
+              ${agendaTasksHtml}
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">✍️ Audit Jadwal Publikasi Konten (7 Hari)</div>
+              </div>
+              ${agendaContentsHtml}
+            </div>
+          </div>
+        `;
+      } else if (APP_STATE.weeklyTab === 'projects') {
+        activeTabContent = `
+          <div style="margin-bottom:12px; font-size:12.5px; color:var(--text-secondary);">
+            Lakukan check-in singkat untuk setiap <strong>PhD Prep</strong>, <strong>Academic Paper</strong>, atau <strong>Digital Product</strong> yang sedang berjalan agar progres dan langkah pekan depan tetap terukur.
+          </div>
+          ${projectReviewCardsHtml}
+        `;
+      } else {
+        activeTabContent = `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">${draft.review_id ? `Edit Weekly Review (${draft.review_id})` : 'Formulir Evaluasi Mingguan (Sunday 16:00 - 17:30 WIB)'}</div>
+                <div style="font-size:12px; color:var(--text-secondary);">Ringkasan angka di bawah diisi otomatis dari database, silakan lengkapi refleksi &amp; prioritas pekan depan.</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetReviewDraft()">↻ Reset ke Snapshot Live</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="buildWeeklyAiPrompt()">🤖 Buat Prompt AI Coach</button>
+              </div>
+            </div>
+
+            <form onsubmit="handleSaveWeeklyReview(event)">
+              <input type="hidden" id="revId" value="${escapeHtml(draft.review_id)}">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Rentang Pekan (Week Range) *</label>
+                  <input type="text" class="input" id="revWeekRange" value="${escapeHtml(draft.week_range)}" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ringkasan Planned vs Done</label>
+                  <input type="text" class="input" id="revPlannedVsDone" value="${escapeHtml(draft.planned_vs_done)}">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Target Utama Pekan Ini (Weekly Targets)</label>
+                <textarea class="textarea" id="revTargets" rows="2" placeholder="Apa komitmen utama yang ingin diselesaikan minggu ini?">${escapeHtml(draft.weekly_targets)}</textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Ringkasan Publikasi Konten</label>
+                  <textarea class="textarea" id="revContentSum" rows="3">${escapeHtml(draft.content_summary)}</textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ringkasan Progres Produk Digital</label>
+                  <textarea class="textarea" id="revProductSum" rows="3">${escapeHtml(draft.product_summary)}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Analisis Hambatan &amp; Item Terlambat (Delayed Analysis)</label>
+                <textarea class="textarea" id="revDelayed" rows="2">${escapeHtml(draft.delayed_analysis)}</textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Catatan Refleksi (Apa yang berjalan baik &amp; perlu diperbaiki?)</label>
+                  <textarea class="textarea" id="revReflection" rows="3" placeholder="Pelajaran utama minggu ini...">${escapeHtml(draft.reflection_notes)}</textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Prioritas Utama Pekan Depan (Next Week Priorities)</label>
+                  <textarea class="textarea" id="revNextPriorities" rows="3" placeholder="1. ...&#10;2. ...&#10;3. ...">${escapeHtml(draft.next_week_priorities)}</textarea>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="submit" class="btn btn-primary" id="btnSaveReview">💾 Simpan Weekly Review</button>
+              </div>
+            </form>
+
+            <div id="weeklyAiCoachBox" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🤖 Prompt Evaluasi AI (Salin ke ChatGPT / Gemini):</div>
+              <div class="prompt-preview" id="weeklyPromptPreview"></div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyPromptFromBox('weeklyPromptPreview')">📋 Copy Prompt AI Coach</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Arsip Weekly Review (${reviews.length})</div>
+            </div>
+            ${historyHtml}
+          </div>
+        `;
+      }
 
       return `
         <div class="grid-4">
@@ -2327,12 +2629,12 @@
             <div class="kpi-value" style="color:var(--color-success);">${snap.taskRate}%</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-label">Konten Published</div>
-            <div class="kpi-value">${snap.publishedTotal}</div>
+            <div class="kpi-label">Agenda 7 Hari Ini</div>
+            <div class="kpi-value">${scheduledWeekTasks.length + scheduledWeekContents.length}</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-label">Progres Produk Aktif</div>
-            <div class="kpi-value" style="color:var(--color-product);">${snap.avgProdPct}%</div>
+            <div class="kpi-label">Project Aktif</div>
+            <div class="kpi-value" style="color:var(--color-product);">${activeProjects.length}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">Item Terlambat (Overdue)</div>
@@ -2340,81 +2642,19 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">${draft.review_id ? `Edit Weekly Review (${draft.review_id})` : 'Formulir Evaluasi Mingguan (Sunday 16:00 - 17:30 WIB)'}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">Ringkasan angka di bawah diisi otomatis dari database, silakan lengkapi refleksi & prioritas pekan depan.</div>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="resetReviewDraft()">↻ Reset ke Snapshot Live</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="buildWeeklyAiPrompt()">🤖 Buat Prompt AI Coach</button>
-            </div>
-          </div>
-
-          <form onsubmit="handleSaveWeeklyReview(event)">
-            <input type="hidden" id="revId" value="${escapeHtml(draft.review_id)}">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Rentang Pekan (Week Range) *</label>
-                <input type="text" class="input" id="revWeekRange" value="${escapeHtml(draft.week_range)}" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Ringkasan Planned vs Done</label>
-                <input type="text" class="input" id="revPlannedVsDone" value="${escapeHtml(draft.planned_vs_done)}">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Target Utama Pekan Ini (Weekly Targets)</label>
-              <textarea class="textarea" id="revTargets" rows="2" placeholder="Apa komitmen utama yang ingin diselesaikan minggu ini?">${escapeHtml(draft.weekly_targets)}</textarea>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Ringkasan Publikasi Konten</label>
-                <textarea class="textarea" id="revContentSum" rows="3">${escapeHtml(draft.content_summary)}</textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Ringkasan Progres Produk Digital</label>
-                <textarea class="textarea" id="revProductSum" rows="3">${escapeHtml(draft.product_summary)}</textarea>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Analisis Hambatan & Item Terlambat (Delayed Analysis)</label>
-              <textarea class="textarea" id="revDelayed" rows="2">${escapeHtml(draft.delayed_analysis)}</textarea>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Catatan Refleksi (Apa yang berjalan baik & perlu diperbaiki?)</label>
-                <textarea class="textarea" id="revReflection" rows="3" placeholder="Pelajaran utama minggu ini...">${escapeHtml(draft.reflection_notes)}</textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Prioritas Utama Pekan Depan (Next Week Priorities)</label>
-                <textarea class="textarea" id="revNextPriorities" rows="3" placeholder="1. ...&#10;2. ...&#10;3. ...">${escapeHtml(draft.next_week_priorities)}</textarea>
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-              <button type="submit" class="btn btn-primary" id="btnSaveReview">💾 Simpan Weekly Review</button>
-            </div>
-          </form>
-
-          <div id="weeklyAiCoachBox" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-            <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🤖 Prompt Evaluasi AI (Salin ke ChatGPT / Gemini):</div>
-            <div class="prompt-preview" id="weeklyPromptPreview"></div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="copyPromptFromBox('weeklyPromptPreview')">📋 Copy Prompt AI Coach</button>
-          </div>
+        <div class="subtabs">
+          <button class="btn-chip ${APP_STATE.weeklyTab === 'agenda' ? 'active' : ''}" onclick="APP_STATE.weeklyTab='agenda'; renderCurrentView();">
+            1. Audit Jadwal &amp; Agenda (${scheduledWeekTasks.length + scheduledWeekContents.length})
+          </button>
+          <button class="btn-chip ${APP_STATE.weeklyTab === 'projects' ? 'active' : ''}" onclick="APP_STATE.weeklyTab='projects'; renderCurrentView();">
+            2. Review &amp; Check-in Per Project (${activeProjects.length})
+          </button>
+          <button class="btn-chip ${APP_STATE.weeklyTab === 'reflection' ? 'active' : ''}" onclick="APP_STATE.weeklyTab='reflection'; renderCurrentView();">
+            3. Refleksi Mingguan &amp; Arsip (${reviews.length})
+          </button>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Arsip Weekly Review (${reviews.length})</div>
-          </div>
-          ${historyHtml}
-        </div>
+        ${activeTabContent}
       `;
     }
 
@@ -3371,7 +3611,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    /* ==================== GOALS, PROJECTS & PHD/PAPERS VIEW (PHASE 1) ==================== */
+    /* ==================== GOALS, PHD PREP & ACADEMIC PAPERS WORKSPACES (PHASE 2) ==================== */
 
     const PROJECT_STAGES_BY_TYPE = {
       PhD: [
@@ -3451,48 +3691,47 @@
       }
     }
 
+    /* --- 1. GOALS & ROADMAP VIEW --- */
     function renderGoalsAndProjectsView() {
       const data = APP_STATE.data || {};
       const goals = data.goals || [];
       const projects = data.projects || [];
       const tasks = data.tasks || [];
 
-      const goalMap = {};
-      goals.forEach(g => { goalMap[g.goal_id] = g; });
-
-      const filteredProjects = projects.filter(p => {
-        const matchType = APP_STATE.projectFilterType === 'ALL' || p.project_type === APP_STATE.projectFilterType;
-        const matchGoal = APP_STATE.projectFilterGoal === 'ALL' || String(p.goal_id) === String(APP_STATE.projectFilterGoal);
-        const q = (APP_STATE.projectSearch || '').toLowerCase();
-        const matchSearch = !q ||
-          String(p.title || '').toLowerCase().includes(q) ||
-          String(p.target_venue_institution || '').toLowerCase().includes(q) ||
-          String(p.supervisor_collaborators || '').toLowerCase().includes(q);
-        return matchType && matchGoal && matchSearch;
-      });
-
       const goalsHtml = goals.length === 0
-        ? `<div class="card"><div class="empty-state">Belum ada Goal. Klik <strong>+ Goal Baru</strong> untuk menambahkan target utama (PhD, Paper, Dev.Impact, Personal Threads, Ebook Umrah).</div></div>`
-        : `<div class="grid-3">
+        ? `<div class="card"><div class="empty-state">Belum ada Goal. Klik <strong>+ Goal Baru</strong> untuk menambahkan peta target utama Anda.</div></div>`
+        : `<div class="grid-2">
             ${goals.map(g => {
               const linkedProjs = projects.filter(p => String(p.goal_id) === String(g.goal_id));
               const linkedTasks = tasks.filter(t => String(t.goal_id) === String(g.goal_id) && t.status !== 'Done');
               return `
                 <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
                   <div>
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                       <span class="badge badge-product">${escapeHtml(g.domain || 'General')}</span>
-                      <span style="font-size:11px; color:var(--text-secondary);">${escapeHtml(g.status || 'Active')}</span>
+                      <span style="font-size:11.5px; color:var(--text-secondary);">${escapeHtml(g.horizon || 'Long-Term')} · <strong>${escapeHtml(g.status || 'Active')}</strong></span>
                     </div>
-                    <h4 style="margin:8px 0 4px 0; font-size:14.5px;">${escapeHtml(g.title)}</h4>
-                    ${g.why_it_matters ? `<p style="font-size:12px; color:var(--text-secondary); margin:0 0 8px 0;">${escapeHtml(g.why_it_matters)}</p>` : ''}
+                    <h4 style="margin:8px 0 4px 0; font-size:15px;">${escapeHtml(g.title)}</h4>
+                    ${g.why_it_matters ? `<p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 10px 0;">${escapeHtml(g.why_it_matters)}</p>` : ''}
+
+                    ${linkedProjs.length ? `
+                      <div style="background:var(--bg-app); padding:8px 10px; border-radius:6px; margin-bottom:10px; font-size:12px;">
+                        <div style="font-weight:700; margin-bottom:4px;">Project Tertaut (${linkedProjs.length}):</div>
+                        ${linkedProjs.map(lp => `
+                          <div style="display:flex; justify-content:space-between; padding:2px 0;">
+                            <span>• [${escapeHtml(lp.project_type)}] ${escapeHtml(lp.title)}</span>
+                            <strong>${Number(lp.progress_pct) || 0}%</strong>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                   <div>
                     <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
-                      ${linkedProjs.length} Project · ${linkedTasks.length} Task aktif ${g.target_date ? `· Target: ${escapeHtml(g.target_date)}` : ''}
+                      ${linkedTasks.length} Task aktif ${g.target_date ? `· Target: ${escapeHtml(g.target_date)}` : ''}
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-secondary btn-sm" onclick="openProjectModal('', '${escapeHtml(g.goal_id)}')">+ Project</button>
+                      <button class="btn btn-secondary btn-sm" onclick="openProjectModal('', '${escapeHtml(g.goal_id)}')">+ Tambah Project</button>
                       <button class="btn btn-secondary btn-sm" onclick="openGoalModal('${escapeHtml(g.goal_id)}')">Edit</button>
                       <button class="btn btn-danger btn-sm" onclick="confirmDeleteGoal('${escapeHtml(g.goal_id)}')">Hapus</button>
                     </div>
@@ -3502,92 +3741,328 @@
             }).join('')}
           </div>`;
 
-      const projectsHtml = filteredProjects.length === 0
-        ? `<div class="card"><div class="empty-state">Tidak ada Project yang sesuai filter.</div></div>`
-        : filteredProjects.map(p => {
-            const parentGoal = goalMap[p.goal_id];
-            const openTasks = tasks.filter(t => String(t.project_id) === String(p.project_id) && t.status !== 'Done');
-            const nextTask = openTasks[0];
-            return `
-              <div class="card">
-                <div class="card-header">
-                  <div>
-                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
-                      <span class="badge badge-product">${escapeHtml(p.project_type || 'General')}</span>
-                      <span class="badge badge-general">${escapeHtml(p.stage || 'Planning')}</span>
-                      <span style="font-size:11.5px; color:var(--text-secondary);">Status: <strong>${escapeHtml(p.status || 'Active')}</strong></span>
-                      ${parentGoal ? `<span style="font-size:11.5px; color:var(--text-secondary);">· Goal: ${escapeHtml(parentGoal.title)}</span>` : ''}
-                    </div>
-                    <div class="card-title">${escapeHtml(p.title)}</div>
-                  </div>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Next Action</button>
-                    <button class="btn btn-secondary btn-sm" onclick="openProjectModal('${escapeHtml(p.project_id)}')">Edit</button>
-                    <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject('${escapeHtml(p.project_id)}')">Hapus</button>
-                  </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin-top:10px; font-size:12.5px; background:var(--bg-app); padding:10px; border-radius:8px;">
-                  <div><strong>Target Venue / Kampus:</strong><br>${escapeHtml(p.target_venue_institution || '-')}</div>
-                  <div><strong>Pembimbing / Co-authors:</strong><br>${escapeHtml(p.supervisor_collaborators || '-')}</div>
-                  <div><strong>Tenggat:</strong><br>${escapeHtml(p.deadline || '-')}</div>
-                  <div><strong>Milestone Terdekat:</strong><br>${escapeHtml(p.next_milestone || '-')}</div>
-                </div>
-
-                ${p.notes ? `<div class="snippet-box">${escapeHtml(p.notes)}</div>` : ''}
-
-                <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px;">
-                  <div>
-                    <strong>Next Action Aktif (${openTasks.length} terbuka):</strong>
-                    ${nextTask
-                      ? `<span>${escapeHtml(nextTask.title)} ${nextTask.due_date ? `(Due: ${escapeHtml(nextTask.due_date)})` : ''}</span>`
-                      : `<span style="color:var(--text-secondary);">Belum ada task aktif tertaut.</span>`}
-                  </div>
-                  ${nextTask
-                    ? `<button class="btn btn-secondary btn-sm" onclick="openTaskModal('${escapeHtml(nextTask.task_id)}')">Buka Task</button>`
-                    : ''}
-                </div>
-              </div>
-            `;
-          }).join('');
-
       return `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div>
-            <h3 style="margin:0; font-size:15px;">1. Pilar Goals</h3>
-            <div style="font-size:12.5px; color:var(--text-secondary);">Peta target jangka panjang (Goal → Project → Task)</div>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-secondary btn-sm" onclick="openGoalModal()">+ Goal Baru</button>
-            <button class="btn btn-primary btn-sm" onclick="openProjectModal()">+ Project / PhD / Paper</button>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Peta Pilar Goals &amp; Arah Jangka Panjang</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Setiap Goal terhubung langsung ke workspace PhD Prep, Academic Papers, Digital Products, dan Task harian.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="navigateTo('phd')">Buka PhD Prep →</button>
+              <button class="btn btn-secondary btn-sm" onclick="navigateTo('papers')">Buka Academic Papers →</button>
+              <button class="btn btn-primary btn-sm" onclick="openGoalModal()">+ Goal Baru</button>
+            </div>
           </div>
         </div>
-
         ${goalsHtml}
-
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:18px 0 12px 0;">
-          <h3 style="margin:0; font-size:15px;">2. Workspace Projects, PhD &amp; Papers</h3>
-          <div class="quick-bar">
-            <select class="select" onchange="APP_STATE.projectFilterType=this.value; renderCurrentView();">
-              <option value="ALL" ${APP_STATE.projectFilterType === 'ALL' ? 'selected' : ''}>Semua Tipe</option>
-              <option value="PhD" ${APP_STATE.projectFilterType === 'PhD' ? 'selected' : ''}>PhD Prep</option>
-              <option value="Paper" ${APP_STATE.projectFilterType === 'Paper' ? 'selected' : ''}>Academic Paper</option>
-              <option value="Digital Product" ${APP_STATE.projectFilterType === 'Digital Product' ? 'selected' : ''}>Digital Product</option>
-              <option value="Content" ${APP_STATE.projectFilterType === 'Content' ? 'selected' : ''}>Content</option>
-              <option value="General" ${APP_STATE.projectFilterType === 'General' ? 'selected' : ''}>General</option>
-            </select>
-            <select class="select" onchange="APP_STATE.projectFilterGoal=this.value; renderCurrentView();">
-              <option value="ALL">Semua Goal</option>
-              ${goals.map(g => `<option value="${escapeHtml(g.goal_id)}" ${String(APP_STATE.projectFilterGoal) === String(g.goal_id) ? 'selected' : ''}>${escapeHtml(g.title)}</option>`).join('')}
-            </select>
-            <input type="text" class="input" placeholder="Cari judul/venue/pembimbing..." value="${escapeHtml(APP_STATE.projectSearch)}" oninput="APP_STATE.projectSearch=this.value; renderCurrentView();">
-          </div>
-        </div>
-
-        ${projectsHtml}
       `;
     }
 
+    /* --- 2. DEDICATED PHD PREP WORKSPACE --- */
+    function renderPhdWorkspace() {
+      const data = APP_STATE.data || {};
+      const phdProjects = (data.projects || []).filter(p => p.project_type === 'PhD');
+      const tasks = data.tasks || [];
+      const goals = data.goals || [];
+      const goalMap = {};
+      goals.forEach(g => { goalMap[g.goal_id] = g; });
+
+      const stages = PROJECT_STAGES_BY_TYPE.PhD;
+      const filtered = phdProjects.filter(p => {
+        const mStage = APP_STATE.phdFilterStage === 'ALL' || p.stage === APP_STATE.phdFilterStage;
+        const q = (APP_STATE.phdSearch || '').toLowerCase();
+        const mQ = !q ||
+          String(p.title || '').toLowerCase().includes(q) ||
+          String(p.target_venue_institution || '').toLowerCase().includes(q) ||
+          String(p.supervisor_collaborators || '').toLowerCase().includes(q);
+        return mStage && mQ;
+      });
+
+      const activeCount = phdProjects.filter(p => p.status === 'Active').length;
+      const outreachCount = phdProjects.filter(p => p.stage === 'Supervisor Outreach' || p.stage === 'Research Proposal Drafting').length;
+      const submittedCount = phdProjects.filter(p => p.stage === 'Submitted / Interview' || p.status === 'Submitted').length;
+
+      let tabBody = '';
+      if (APP_STATE.phdTab === 'pipeline') {
+        tabBody = `
+          <div class="quick-bar" style="margin-bottom:14px;">
+            <input type="text" class="input" placeholder="Cari kampus, program PhD, atau calon supervisor..."
+              value="${escapeHtml(APP_STATE.phdSearch)}"
+              oninput="APP_STATE.phdSearch=this.value; renderCurrentView();">
+            <select class="select" onchange="APP_STATE.phdFilterStage=this.value; renderCurrentView();">
+              <option value="ALL" ${APP_STATE.phdFilterStage === 'ALL' ? 'selected' : ''}>Semua Tahap Alur PhD</option>
+              ${stages.map(s => `<option value="${escapeHtml(s)}" ${APP_STATE.phdFilterStage === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+            </select>
+          </div>
+
+          ${filtered.length === 0
+            ? `<div class="empty-state">Belum ada target PhD pada filter ini. Klik <strong>+ Target Kampus / PhD</strong> untuk memulai.</div>`
+            : filtered.map(p => {
+                const openTasks = tasks.filter(t => String(t.project_id) === String(p.project_id) && t.status !== 'Done');
+                const pct = Number(p.progress_pct) || 0;
+                const checkedItems = p.checklist_json ? String(p.checklist_json).split(',').map(s => s.trim()).filter(Boolean) : [];
+                const parentGoal = goalMap[p.goal_id];
+
+                return `
+                  <div class="card" style="border-top:4px solid #0284C7;">
+                    <div class="card-header">
+                      <div>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                          <span class="badge" style="background:#E0F2FE; color:#0369A1;">🎓 ${escapeHtml(p.stage)}</span>
+                          <span class="badge badge-general">${escapeHtml(p.status)}</span>
+                          ${parentGoal ? `<span style="font-size:11.5px; color:var(--text-secondary);">Goal: ${escapeHtml(parentGoal.title)}</span>` : ''}
+                        </div>
+                        <div class="card-title">${escapeHtml(p.title)}</div>
+                      </div>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Next Action</button>
+                        <button class="btn btn-secondary btn-sm" onclick="openProjectModal('${escapeHtml(p.project_id)}', '', 'PhD')">Edit &amp; Checklist</button>
+                        <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject('${escapeHtml(p.project_id)}')">Hapus</button>
+                      </div>
+                    </div>
+
+                    <div style="margin:8px 0;">
+                      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600;">
+                        <span>Kesiapan Berkas &amp; Alur</span>
+                        <span>${pct}%</span>
+                      </div>
+                      <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:#0284C7;"></div></div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; font-size:12.5px; background:var(--bg-app); padding:10px; border-radius:8px;">
+                      <div><strong>Universitas / Departemen:</strong><br>${escapeHtml(p.target_venue_institution || '-')}</div>
+                      <div><strong>Calon Supervisor:</strong><br>${escapeHtml(p.supervisor_collaborators || '-')}</div>
+                      <div><strong>Deadline Aplikasi / Beasiswa:</strong><br>${escapeHtml(p.deadline || '-')}</div>
+                      <div><strong>Langkah Berikutnya:</strong><br>${escapeHtml(p.next_milestone || '-')}</div>
+                    </div>
+
+                    ${checkedItems.length ? `
+                      <div style="margin-top:8px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                        <span style="font-size:11.5px; font-weight:700; color:var(--text-secondary);">Berkas Siap (${checkedItems.length}/8):</span>
+                        ${checkedItems.map(c => `<span class="badge badge-done">✓ ${escapeHtml(c)}</span>`).join('')}
+                      </div>
+                    ` : ''}
+
+                    ${p.notes ? `<div class="snippet-box">${escapeHtml(p.notes)}</div>` : ''}
+
+                    <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                      <span><strong>Task Aktif (${openTasks.length}):</strong> ${openTasks[0] ? escapeHtml(openTasks[0].title) : 'Belum ada task tertaut.'}</span>
+                      ${openTasks[0] ? `<button class="btn btn-secondary btn-sm" onclick="openTaskModal('${escapeHtml(openTasks[0].task_id)}')">Buka Task</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+        `;
+      } else {
+        // Tab 2: Ringkasan Alur Stage PhD
+        tabBody = `
+          <div class="grid-3">
+            ${stages.map((st, idx) => {
+              const items = phdProjects.filter(p => p.stage === st);
+              return `
+                <div class="card" style="margin-bottom:0; background:var(--bg-app);">
+                  <div style="font-weight:700; font-size:13px; margin-bottom:8px; display:flex; justify-content:space-between;">
+                    <span>${idx + 1}. ${escapeHtml(st)}</span>
+                    <span class="badge badge-general">${items.length}</span>
+                  </div>
+                  ${items.length
+                    ? items.map(it => `
+                        <div style="background:var(--surface); border:1px solid var(--border); padding:8px 10px; border-radius:6px; margin-bottom:6px; cursor:pointer;"
+                          onclick="openProjectModal('${escapeHtml(it.project_id)}', '', 'PhD')">
+                          <div style="font-weight:600; font-size:12.5px;">${escapeHtml(it.title)}</div>
+                          <div style="font-size:11px; color:var(--text-secondary);">${escapeHtml(it.target_venue_institution || '')} ${it.deadline ? '· Due ' + escapeHtml(it.deadline) : ''}</div>
+                        </div>
+                      `).join('')
+                    : '<div style="font-size:12px; color:var(--text-muted);">Kosong</div>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card" style="border-top:4px solid #0284C7;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎓 PhD Preparation &amp; Application Workspace</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Kelola alur persiapan PhD: target universitas, kontak supervisor, research proposal, dokumen, hingga aplikasi beasiswa.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openProjectModal('', '', 'PhD')">+ Target Kampus / PhD</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-app); padding:8px 12px; border-radius:7px;">
+            <strong>Alur PhD:</strong> ${stages.join(' → ')}
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="kpi-box"><div class="kpi-label">Target PhD Aktif</div><div class="kpi-value">${activeCount}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Outreach &amp; Proposal</div><div class="kpi-value" style="color:#0284C7;">${outreachCount}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Submitted / Interview</div><div class="kpi-value" style="color:var(--color-success);">${submittedCount}</div></div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs">
+            <button class="btn-chip ${APP_STATE.phdTab === 'pipeline' ? 'active' : ''}" onclick="APP_STATE.phdTab='pipeline'; renderCurrentView();">
+              Daftar Target &amp; Persyaratan (${phdProjects.length})
+            </button>
+            <button class="btn-chip ${APP_STATE.phdTab === 'stages' ? 'active' : ''}" onclick="APP_STATE.phdTab='stages'; renderCurrentView();">
+              Peta Alur Tahapan (6 Stage)
+            </button>
+          </div>
+          ${tabBody}
+        </div>
+      `;
+    }
+
+    /* --- 3. DEDICATED ACADEMIC PAPERS WORKSPACE (RENCANA & EKSEKUSI) --- */
+    function renderPapersWorkspace() {
+      const data = APP_STATE.data || {};
+      const papers = (data.projects || []).filter(p => p.project_type === 'Paper');
+      const tasks = data.tasks || [];
+      const goals = data.goals || [];
+      const goalMap = {};
+      goals.forEach(g => { goalMap[g.goal_id] = g; });
+
+      const stages = PROJECT_STAGES_BY_TYPE.Paper;
+      const filtered = papers.filter(p => {
+        const mStage = APP_STATE.paperFilterStage === 'ALL' || p.stage === APP_STATE.paperFilterStage;
+        const q = (APP_STATE.paperSearch || '').toLowerCase();
+        const mQ = !q ||
+          String(p.title || '').toLowerCase().includes(q) ||
+          String(p.target_venue_institution || '').toLowerCase().includes(q) ||
+          String(p.supervisor_collaborators || '').toLowerCase().includes(q) ||
+          String(p.paper_plan || '').toLowerCase().includes(q);
+        return mStage && mQ;
+      });
+
+      const draftingCount = papers.filter(p => ['Research Design & Literature', 'Data & Analysis', 'Drafting Manuscript', 'Co-author Review'].includes(p.stage)).length;
+      const submittedCount = papers.filter(p => ['Submitted to Venue', 'Revision / R&R'].includes(p.stage)).length;
+      const acceptedCount = papers.filter(p => p.stage === 'Accepted / Published').length;
+
+      let tabBody = '';
+      if (APP_STATE.paperTab === 'plan') {
+        // Tab 1: Rencana Paper (Research Plan, RQ, Data, Target Journal)
+        tabBody = filtered.length === 0
+          ? `<div class="empty-state">Belum ada rencana paper. Klik <strong>+ Rencana Paper Baru</strong> untuk menambahkan judul, research question, dan target jurnal.</div>`
+          : filtered.map(p => {
+              const parentGoal = goalMap[p.goal_id];
+              const pct = Number(p.progress_pct) || 0;
+              return `
+                <div class="card" style="border-top:4px solid #7C3AED;">
+                  <div class="card-header">
+                    <div>
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                        <span class="badge" style="background:#F3E8FF; color:#6D28D9;">📄 ${escapeHtml(p.stage)}</span>
+                        <span class="badge badge-general">${escapeHtml(p.status)}</span>
+                        ${parentGoal ? `<span style="font-size:11.5px; color:var(--text-secondary);">Goal: ${escapeHtml(parentGoal.title)}</span>` : ''}
+                      </div>
+                      <div class="card-title">${escapeHtml(p.title)}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Task Eksekusi</button>
+                      <button class="btn btn-secondary btn-sm" onclick="openProjectModal('${escapeHtml(p.project_id)}', '', 'Paper')">Edit Rencana</button>
+                      <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject('${escapeHtml(p.project_id)}')">Hapus</button>
+                    </div>
+                  </div>
+
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; font-size:12.5px; background:var(--bg-app); padding:10px; border-radius:8px; margin-bottom:8px;">
+                    <div><strong>Target Jurnal / Konferensi:</strong><br>${escapeHtml(p.target_venue_institution || '-')}</div>
+                    <div><strong>Co-authors:</strong><br>${escapeHtml(p.supervisor_collaborators || '-')}</div>
+                    <div><strong>Target Submit:</strong><br>${escapeHtml(p.deadline || '-')}</div>
+                    <div><strong>Progres Manuskrip:</strong><br><strong>${pct}%</strong> (${escapeHtml(p.next_milestone || 'Belum ada milestone')})</div>
+                  </div>
+
+                  <div style="background:#FAF5FF; border:1px solid #E9D5FF; padding:10px 12px; border-radius:7px; font-size:12.5px;">
+                    <div style="font-weight:700; color:#6D28D9; margin-bottom:4px;">Rencana Riset (Research Question, Data &amp; Identifikasi):</div>
+                    <div style="white-space:pre-line;">${escapeHtml(p.paper_plan || 'Belum diisi — klik "Edit Rencana" untuk menuliskan RQ, dataset, dan metode.')}</div>
+                  </div>
+
+                  ${p.notes ? `<div class="snippet-box">${escapeHtml(p.notes)}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+      } else {
+        // Tab 2: Eksekusi Paper (Tasks, Analysis, Writing Milestones)
+        tabBody = filtered.length === 0
+          ? `<div class="empty-state">Belum ada paper untuk dieksekusi.</div>`
+          : filtered.map(p => {
+              const pTasks = tasks.filter(t => String(t.project_id) === String(p.project_id));
+              const doneCount = pTasks.filter(t => t.status === 'Done').length;
+              const pct = Number(p.progress_pct) || 0;
+              return `
+                <div class="card" style="border-left:4px solid #7C3AED;">
+                  <div class="card-header">
+                    <div>
+                      <div class="card-title">${escapeHtml(p.title)}</div>
+                      <div style="font-size:12px; color:var(--text-secondary);">Stage: <strong>${escapeHtml(p.stage)}</strong> · Target: ${escapeHtml(p.target_venue_institution || '-')}</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction('${escapeHtml(p.project_id)}')">+ Tambah Task Eksekusi</button>
+                  </div>
+
+                  <div style="margin:6px 0 10px 0;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600;">
+                      <span>Progres Eksekusi (${doneCount}/${pTasks.length} task selesai)</span>
+                      <span>${pct}%</span>
+                    </div>
+                    <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:#7C3AED;"></div></div>
+                  </div>
+
+                  ${pTasks.length === 0
+                    ? `<div style="font-size:12.5px; color:var(--text-secondary);">Belum ada task eksekusi (olah data, regresi, penulisan draf). Klik <strong>+ Tambah Task Eksekusi</strong>.</div>`
+                    : pTasks.map(t => renderTaskRow(t, true)).join('')}
+                </div>
+              `;
+            }).join('');
+      }
+
+      return `
+        <div class="card" style="border-top:4px solid #7C3AED;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📄 Academic Papers: Rencana Riset &amp; Eksekusi Manuskrip</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Pisahkan perencanaan riset (RQ, dataset, target jurnal) dengan daftar eksekusi harian (olah data, draf, revisi).</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openProjectModal('', '', 'Paper')">+ Rencana Paper Baru</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-app); padding:8px 12px; border-radius:7px;">
+            <strong>Alur Paper:</strong> ${stages.join(' → ')}
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="kpi-box"><div class="kpi-label">Riset &amp; Drafting</div><div class="kpi-value" style="color:#7C3AED;">${draftingCount}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Submitted / R&amp;R</div><div class="kpi-value">${submittedCount}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Accepted / Published</div><div class="kpi-value" style="color:var(--color-success);">${acceptedCount}</div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div class="subtabs" style="border-bottom:none; padding-bottom:0; margin-bottom:0;">
+              <button class="btn-chip ${APP_STATE.paperTab === 'plan' ? 'active' : ''}" onclick="APP_STATE.paperTab='plan'; renderCurrentView();">
+                1. Rencana Paper &amp; Desain Riset (${papers.length})
+              </button>
+              <button class="btn-chip ${APP_STATE.paperTab === 'execution' ? 'active' : ''}" onclick="APP_STATE.paperTab='execution'; renderCurrentView();">
+                2. Eksekusi &amp; Checklist Manuskrip
+              </button>
+            </div>
+            <div class="quick-bar">
+              <select class="select" onchange="APP_STATE.paperFilterStage=this.value; renderCurrentView();">
+                <option value="ALL" ${APP_STATE.paperFilterStage === 'ALL' ? 'selected' : ''}>Semua Tahap</option>
+                ${stages.map(s => `<option value="${escapeHtml(s)}" ${APP_STATE.paperFilterStage === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+              </select>
+              <input type="text" class="input" placeholder="Cari judul paper, jurnal, co-author..."
+                value="${escapeHtml(APP_STATE.paperSearch)}"
+                oninput="APP_STATE.paperSearch=this.value; renderCurrentView();">
+            </div>
+          </div>
+          ${tabBody}
+        </div>
+      `;
+    }
+
+    /* --- MODALS & CRUD HANDLERS --- */
     function openGoalModal(goalId) {
       const form = document.getElementById('goalForm');
       form.reset();
@@ -3664,12 +4139,20 @@
       if (selectedStage && stages.indexOf(selectedStage) >= 0) {
         stageEl.value = selectedStage;
       }
+
+      const phdBox = document.getElementById('phdChecklistSection');
+      const paperBox = document.getElementById('paperPlanSection');
+      if (phdBox) phdBox.style.display = (type === 'PhD') ? 'block' : 'none';
+      if (paperBox) paperBox.style.display = (type === 'Paper') ? 'block' : 'none';
     }
 
-    function openProjectModal(projectId, presetGoalId) {
+    function openProjectModal(projectId, presetGoalId, presetType) {
       const form = document.getElementById('projectForm');
       form.reset();
       document.getElementById('projectId').value = '';
+      document.getElementById('projectProgress').value = 0;
+      document.getElementById('projectProgressLabel').textContent = '0%';
+      document.querySelectorAll('.phd-chk').forEach(cb => { cb.checked = false; });
       populateGoalAndProjectDropdowns();
 
       if (projectId) {
@@ -3686,11 +4169,23 @@
           document.getElementById('projectDeadline').value = proj.deadline || '';
           document.getElementById('projectCollaborators').value = proj.supervisor_collaborators || '';
           document.getElementById('projectMilestone').value = proj.next_milestone || '';
+          const pct = Number(proj.progress_pct) || 0;
+          document.getElementById('projectProgress').value = pct;
+          document.getElementById('projectProgressLabel').textContent = pct + '%';
+          document.getElementById('projectPaperPlan').value = proj.paper_plan || '';
           document.getElementById('projectNotes').value = proj.notes || '';
+
+          const savedChks = proj.checklist_json ? String(proj.checklist_json).split(',').map(s => s.trim()) : [];
+          document.querySelectorAll('.phd-chk').forEach(cb => {
+            cb.checked = savedChks.includes(cb.value);
+          });
         }
       } else {
-        document.getElementById('projectModalTitle').textContent = 'Tambah Project / PhD / Paper';
-        document.getElementById('projectType').value = 'PhD';
+        const defaultType = presetType || 'PhD';
+        document.getElementById('projectModalTitle').textContent = defaultType === 'Paper'
+          ? 'Tambah Rencana Paper Baru'
+          : (defaultType === 'PhD' ? 'Tambah Target Kampus / PhD' : 'Tambah Project Baru');
+        document.getElementById('projectType').value = defaultType;
         updateProjectStageOptions();
         if (presetGoalId) {
           document.getElementById('projectGoalId').value = presetGoalId;
@@ -3705,6 +4200,8 @@
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
+      const checkedList = Array.from(document.querySelectorAll('.phd-chk:checked')).map(cb => cb.value);
+
       const payload = {
         project_id: document.getElementById('projectId').value,
         goal_id: document.getElementById('projectGoalId').value,
@@ -3716,6 +4213,9 @@
         target_venue_institution: document.getElementById('projectVenue').value.trim(),
         supervisor_collaborators: document.getElementById('projectCollaborators').value.trim(),
         next_milestone: document.getElementById('projectMilestone').value.trim(),
+        progress_pct: Number(document.getElementById('projectProgress').value) || 0,
+        checklist_json: checkedList.join(', '),
+        paper_plan: document.getElementById('projectPaperPlan').value.trim(),
         notes: document.getElementById('projectNotes').value.trim()
       };
 
@@ -3761,6 +4261,29 @@
         goal_id: proj.goal_id || '',
         project_id: proj.project_id
       });
+    }
+
+    function handleSaveProjectCheckIn(e, projectId) {
+      e.preventDefault();
+      const snap = computeLiveWeeklySnapshot();
+      const payload = {
+        project_id: projectId,
+        week_range: snap.weekRange,
+        stage: document.getElementById('chkStage_' + projectId).value,
+        progress_pct: Number(document.getElementById('chkPct_' + projectId).value) || 0,
+        done_this_week: document.getElementById('chkDone_' + projectId).value.trim(),
+        blocker_notes: document.getElementById('chkBlocker_' + projectId).value.trim(),
+        next_week_plan: document.getElementById('chkNext_' + projectId).value.trim()
+      };
+
+      showToast('Menyimpan check-in mingguan project...');
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Check-in mingguan project tersimpan & progres diperbarui!');
+          loadDashboard();
+        })
+        .withFailureHandler(err => showToast('Error: ' + err.message))
+        .saveProjectLog(payload);
     }
 
   </script>
