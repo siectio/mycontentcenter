@@ -500,6 +500,31 @@
     .stage2-empty { padding:15px 10px; border:1px dashed #CBD5E1; border-radius:10px; color:#94A3B8; font-size:11px; text-align:center; }
     @media (max-width: 960px) { .stage2-main-grid, .stage2-bottom-grid { grid-template-columns:1fr; } .stage2-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width: 620px) { .stage2-hero { display:block; padding:22px 19px; } .stage2-hero-actions { margin-top:17px; } .stage2-kpis { gap:8px; } .stage2-kpi { padding:12px; } .stage2-kpi-value { font-size:23px; } .stage2-project-grid { grid-template-columns:1fr; } .stage2-priority-card { grid-template-columns:30px minmax(0,1fr); } .stage2-priority-actions { grid-column:2; } .stage2-panel { padding:14px; } }
+    .stage3-week-scroll { overflow-x:auto; padding-bottom:6px; }
+    .stage3-week-grid { display:grid; grid-template-columns:repeat(7,minmax(165px,1fr)); gap:10px; min-width:1200px; }
+    .stage3-day-card { background:var(--bg-card,#fff); border:1px solid var(--border); border-radius:12px; padding:12px; min-height:210px; }
+    .stage3-day-card.today { border-color:var(--color-primary,#4F46E5); box-shadow:0 0 0 1px var(--color-primary,#4F46E5) inset; }
+    .stage3-day-head { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:10px; }
+    .stage3-day-name { font-size:12px; font-weight:750; color:var(--text-primary); }
+    .stage3-day-date { font-size:10px; color:var(--text-secondary); margin-top:2px; }
+    .stage3-capacity-label { font-size:10px; color:var(--text-secondary); white-space:nowrap; }
+    .stage3-capacity-track { height:6px; overflow:hidden; border-radius:9px; background:var(--bg-app,#F1F5F9); margin:7px 0 5px; }
+    .stage3-capacity-fill { height:100%; border-radius:9px; background:var(--color-success,#16A34A); }
+    .stage3-capacity-fill.over { background:var(--color-danger,#DC2626); }
+    .stage3-capacity-fill.near { background:#F59E0B; }
+    .stage3-day-metrics { display:flex; justify-content:space-between; gap:6px; font-size:10px; color:var(--text-secondary); }
+    .stage3-day-tasks { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+    .stage3-day-task { padding:7px; border-radius:8px; background:var(--bg-app,#F8FAFC); font-size:10.5px; }
+    .stage3-day-task-title { font-weight:650; color:var(--text-primary); line-height:1.35; }
+    .stage3-day-task-meta { color:var(--text-secondary); margin-top:3px; line-height:1.4; }
+    .stage3-plan-toolbar { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+    .stage3-plan-summary { display:flex; gap:8px; flex-wrap:wrap; }
+    .stage3-plan-stat { padding:8px 11px; background:var(--bg-app,#F8FAFC); border:1px solid var(--border); border-radius:9px; font-size:11px; color:var(--text-secondary); }
+    .stage3-plan-stat strong { color:var(--text-primary); margin-left:4px; }
+    .stage3-unscheduled-row { display:grid; grid-template-columns:minmax(0,1fr) 150px auto; gap:8px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+    .stage3-unscheduled-row:last-child { border-bottom:0; }
+    .stage3-plan-note { padding:10px 12px; border-radius:9px; background:#EFF6FF; color:#1E40AF; font-size:11px; line-height:1.5; margin-bottom:12px; }
+    @media (max-width:700px) { .stage3-unscheduled-row { grid-template-columns:1fr 1fr; } .stage3-unscheduled-row > div:first-child { grid-column:1 / -1; } }
   </style>
 </head>
 <body>
@@ -550,7 +575,7 @@
           <span class="phase-tag">Live</span>
         </li>
         <li class="nav-item" data-view="weekly" onclick="navigateTo('weekly')">
-          <span>Weekly Review</span>
+          <span>Weekly Plan &amp; Review</span>
           <span class="phase-tag">Live</span>
         </li>
         <li class="nav-item" data-view="settings" onclick="navigateTo('settings')">
@@ -676,18 +701,23 @@
         </div>
         <div style="background:var(--bg-app); border:1px solid var(--border); padding:10px; border-radius:8px; margin-bottom:12px;">
           <div style="font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">
-            🕒 Time-Blocking Kalender (Opsional — untuk Google Calendar & Outlook)
+            🕒 Jadwal fleksibel / time-block (opsional — Google Calendar)
           </div>
           <div class="form-row">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label">Waktu Mulai (WIB)</label>
-              <input type="datetime-local" class="input" id="taskSchedStart">
+              <input type="datetime-local" class="input" id="taskSchedStart" onchange="handleTaskScheduleChange()">
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label">Waktu Selesai (WIB)</label>
-              <input type="datetime-local" class="input" id="taskSchedEnd">
+              <input type="datetime-local" class="input" id="taskSchedEnd" onchange="handleTaskScheduleChange()">
             </div>
           </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:8px;cursor:pointer;">
+            <input type="checkbox" id="taskSyncCalendar">
+            <span>Buat / perbarui blok waktu task ini di Google Calendar saat disimpan</span>
+          </label>
+          <div style="font-size:11.5px;color:var(--text-secondary);margin-top:4px">Untuk jadwal fleksibel, isi waktu mulai/selesai dan centang agar blok task ini dibuat atau diperbarui di Google Calendar. Matikan bila blok berulang project sudah mencakup waktu yang sama agar tidak ada event ganda.</div>
         </div>
 
         <div class="form-group">
@@ -1216,12 +1246,12 @@
           </div>
         </div>
         <div class="form-group" style="padding:10px;background:var(--bg-app);border:1px solid var(--border);border-radius:8px;">
-          <label class="form-label">Pengingat &amp; blok kerja Google Calendar</label>
+          <label class="form-label">Blok kerja project di Google Calendar</label>
           <select class="select" id="projectScheduleMode" onchange="toggleProjectScheduleFields()">
-            <option value="manual">Manual — saya atur jadwal task sendiri</option>
-            <option value="auto">Otomatis — blok fokus berulang untuk project ini</option>
+            <option value="manual">Fleksibel — pilih tanggal dan jam saat menjadwalkan task</option>
+            <option value="auto">Pilih hari — buat blok fokus berulang otomatis</option>
           </select>
-          <div class="stage2-panel-subtitle" style="margin-top:6px">Mode otomatis membuat blok fokus sampai tenggat project, dengan pop-up reminder 10 menit sebelumnya. Weekday 08.00–11.00 WIB; weekend mengikuti jam yang Anda pilih.</div>
+          <div class="stage2-panel-subtitle" style="margin-top:6px">Mode otomatis membuat event berulang di Google Calendar pada setiap hari yang dicentang sampai tenggat project, dengan pop-up 10 menit sebelumnya. Default malam: weekday 20.00–23.00 WIB; weekend 18.00–00.00 WIB (6 jam). Mode fleksibel memakai waktu task yang Anda pilih sendiri.</div>
           <div id="projectAutoScheduleFields" style="display:none;margin-top:10px">
             <div class="form-label">Hari untuk mengerjakan project ini</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin:7px 0 10px">
@@ -1234,11 +1264,9 @@
               <label><input type="checkbox" class="project-schedule-day" value="Sun" onchange="toggleProjectWeekendFields()"> Min</label>
             </div>
             <div id="projectWeekendSchedule" style="display:none">
-              <div class="form-label">Jam fokus weekend (diterapkan pada hari weekend yang dipilih)</div>
-              <div class="form-row">
-                <input type="time" class="input" id="projectWeekendStart" value="09:00" aria-label="Jam mulai weekend">
-                <input type="time" class="input" id="projectWeekendEnd" value="12:00" aria-label="Jam selesai weekend">
-              </div>
+              <div class="stage2-panel-subtitle" style="padding:9px;background:var(--bg-app);border-radius:7px">Blok weekend otomatis pukul <strong>18.00–00.00 WIB</strong> (6 jam, berakhir keesokan harinya). Untuk memilih jam lain, gunakan mode fleksibel dan atur time-block task sendiri.</div>
+              <input type="hidden" id="projectWeekendStart" value="18:00">
+              <input type="hidden" id="projectWeekendEnd" value="00:00">
             </div>
             <div class="stage2-panel-subtitle">Pilih minimal satu hari dan isi tenggat project agar jadwal berulang dapat dibuat.</div>
           </div>
@@ -1456,7 +1484,7 @@
       devimpact: 'Dev.Impact',
       products: 'Digital Products Portfolio',
       tasks: 'Calendar, Time-Blocking & Tasks',
-      weekly: 'Weekly Accountability Review',
+      weekly: 'Weekly Plan & Review',
       settings: 'Settings, Reminders & DB'
     };
 
@@ -3475,16 +3503,29 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           document.getElementById('taskActualMinutes').value = task.actual_minutes || '';
           document.getElementById('taskSchedStart').value = toDatetimeLocalValue(task.scheduled_start);
           document.getElementById('taskSchedEnd').value = toDatetimeLocalValue(task.scheduled_end);
+          document.getElementById('taskSyncCalendar').checked = String(task.outlook_event_id || '').indexOf('GCAL:') === 0;
           document.getElementById('taskMilestone').checked =
             task.is_milestone === true || String(task.is_milestone).toUpperCase() === 'TRUE';
+          if (preset) {
+            if (preset.scheduled_start) document.getElementById('taskSchedStart').value = toDatetimeLocalValue(preset.scheduled_start);
+            if (preset.scheduled_end) document.getElementById('taskSchedEnd').value = toDatetimeLocalValue(preset.scheduled_end);
+            if (preset.due_date) document.getElementById('taskDueDate').value = preset.due_date;
+            if (preset.estimate_minutes) document.getElementById('taskEstimateMinutes').value = preset.estimate_minutes;
+            if (preset.sync_to_calendar !== undefined) document.getElementById('taskSyncCalendar').checked = Boolean(preset.sync_to_calendar);
+          }
         }
       } else {
         document.getElementById('taskModalTitle').textContent = 'Tambah Tugas & Time-Block';
+        document.getElementById('taskSyncCalendar').checked = Boolean(preset && preset.sync_to_calendar);
         if (preset) {
           if (preset.title) document.getElementById('taskTitle').value = preset.title;
           if (preset.module_source) document.getElementById('taskModule').value = preset.module_source;
           if (preset.goal_id) document.getElementById('taskGoalId').value = preset.goal_id;
           onTaskGoalChange(preset.project_id || '');
+          if (preset.scheduled_start) document.getElementById('taskSchedStart').value = toDatetimeLocalValue(preset.scheduled_start);
+          if (preset.scheduled_end) document.getElementById('taskSchedEnd').value = toDatetimeLocalValue(preset.scheduled_end);
+          if (preset.due_date) document.getElementById('taskDueDate').value = preset.due_date;
+          if (preset.estimate_minutes) document.getElementById('taskEstimateMinutes').value = preset.estimate_minutes;
         }
       }
       document.getElementById('taskModal').classList.add('open');
@@ -3492,12 +3533,17 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
 
     function handleSaveTask(e) {
       e.preventDefault();
+      const syncToCalendar = document.getElementById('taskSyncCalendar').checked;
+      const sStart = document.getElementById('taskSchedStart').value;
+      const sEnd = document.getElementById('taskSchedEnd').value;
+      const dueDate = document.getElementById('taskDueDate').value;
+      if (syncToCalendar && !sStart && !dueDate) {
+        showToast('Untuk membuat reminder GCal, isi jadwal mulai atau tenggat task.');
+        return;
+      }
       const btn = document.getElementById('btnSaveTask');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
-
-      const sStart = document.getElementById('taskSchedStart').value;
-      const sEnd = document.getElementById('taskSchedEnd').value;
 
       const payload = {
         task_id: document.getElementById('taskId').value,
@@ -3518,12 +3564,20 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       };
 
       google.script.run
-        .withSuccessHandler(() => {
-          btn.disabled = false;
-          btn.textContent = 'Simpan Tugas';
-          closeModal('taskModal');
-          showToast('Tugas berhasil disimpan.');
-          loadDashboard();
+        .withSuccessHandler(saved => {
+          const taskId = saved.task_id || payload.task_id;
+          const completeSave = message => {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Tugas';
+            closeModal('taskModal');
+            showToast(message);
+            loadDashboard();
+          };
+          const calendarRunner = google.script.run
+            .withSuccessHandler(() => completeSave(syncToCalendar ? 'Task tersimpan dan reminder GCal diperbarui.' : 'Task tersimpan; reminder GCal terpisah dihapus bila sebelumnya ada.'))
+            .withFailureHandler(err => completeSave('Task tersimpan, tetapi pembaruan GCal gagal: ' + err.message));
+          if (syncToCalendar) calendarRunner.syncTaskToGoogleCalendar(taskId);
+          else calendarRunner.removeTaskFromGoogleCalendar(taskId);
         })
         .withFailureHandler(err => {
           btn.disabled = false;
@@ -4412,6 +4466,12 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       if (fields) fields.style.display = selectedWeekend && modeEl && modeEl.value === 'auto' ? 'block' : 'none';
     }
 
+    function handleTaskScheduleChange() {
+      const start = document.getElementById('taskSchedStart').value;
+      const end = document.getElementById('taskSchedEnd').value;
+      if (start || end) document.getElementById('taskSyncCalendar').checked = true;
+    }
+
     function openProjectModal(projectId, presetGoalId, presetType) {
       const form = document.getElementById('projectForm');
       form.reset();
@@ -4442,8 +4502,8 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           document.querySelectorAll('.project-schedule-day').forEach(cb => {
             cb.checked = String(proj.schedule_days || '').split(',').map(day => day.trim()).includes(cb.value);
           });
-          document.getElementById('projectWeekendStart').value = proj.weekend_start || '09:00';
-          document.getElementById('projectWeekendEnd').value = proj.weekend_end || '12:00';
+          document.getElementById('projectWeekendStart').value = '18:00';
+          document.getElementById('projectWeekendEnd').value = '00:00';
           document.getElementById('projectPaperPlan').value = proj.paper_plan || '';
           document.getElementById('projectNotes').value = proj.notes || '';
 
@@ -4471,7 +4531,6 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       e.preventDefault();
       const scheduleMode = document.getElementById('projectScheduleMode').value || 'manual';
       const scheduleDays = Array.from(document.querySelectorAll('.project-schedule-day:checked')).map(cb => cb.value);
-      const weekendSelected = scheduleDays.some(day => day === 'Sat' || day === 'Sun');
       const weekendStart = document.getElementById('projectWeekendStart').value;
       const weekendEnd = document.getElementById('projectWeekendEnd').value;
       if (scheduleMode === 'auto' && !document.getElementById('projectDeadline').value) {
@@ -4480,10 +4539,6 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       }
       if (scheduleMode === 'auto' && !scheduleDays.length) {
         showToast('Pilih minimal satu hari untuk jadwal otomatis.');
-        return;
-      }
-      if (scheduleMode === 'auto' && weekendSelected && (!weekendStart || !weekendEnd || weekendEnd <= weekendStart)) {
-        showToast('Atur jam mulai dan selesai weekend dengan benar.');
         return;
       }
       const btn = document.getElementById('btnSaveProject');
@@ -4521,7 +4576,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
               btn.textContent = 'Simpan Project';
               closeModal('projectModal');
               showToast(calendarResult.createdSeries
-                ? 'Project tersimpan; reminder GCal dibuat untuk ' + calendarResult.scheduledDays.join(', ') + '.'
+                ? 'Project tersimpan; blok berulang Google Calendar dibuat untuk ' + calendarResult.scheduledDays.join(', ') + '.'
                 : 'Project tersimpan. Mode jadwal: ' + (scheduleMode === 'auto' ? 'otomatis tidak memiliki slot berikutnya sebelum tenggat.' : 'manual.'));
               loadDashboard();
             })
@@ -5049,6 +5104,257 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       '<div class="stage2-panel-subtitle">Task ini tidak dipaksa masuk Goal. Pilih Edit / tautkan bila nanti sudah tahu Goal atau rencananya.</div></div>' +
       '<button class="btn btn-secondary btn-sm" onclick="openTaskModal()">＋ Tambah task</button></div>' +
       '<div class="stage2-deadline-list">' + standaloneHtml + '</div></article></section></div>';
+  };
+})();
+</script>
+<script>
+/* ==================== STAGE 3: WEEKLY PLANNING ==================== */
+(function() {
+  const baseWeeklyReviewView = renderWeeklyReviewView;
+
+  function stage3JsArg(value) {
+    return String(value == null ? '' : value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n]/g, '');
+  }
+
+  function stage3ShiftDate(dateStr, days) {
+    return getDateOffsetString(dateStr, days);
+  }
+
+  function stage3StartTime(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00');
+    return d.getDay() === 0 || d.getDay() === 6 ? '18:00' : '20:00';
+  }
+
+  function stage3AddMinutes(dateStr, hhmm, minutes) {
+    const parts = hhmm.split(':').map(Number);
+    const total = parts[0] * 60 + parts[1] + Math.max(1, Number(minutes) || 60);
+    const d = new Date(dateStr + 'T12:00:00');
+    d.setHours(Math.floor(total / 60), total % 60, 0, 0);
+    return String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function stage3HasCalendarSeries(project) {
+    try {
+      const ids = JSON.parse(String(project.calendar_series_ids || '[]'));
+      return Array.isArray(ids) && ids.length > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function stage3DateTimeMillis(value) {
+    const clean = String(value || '').trim().replace(' ', 'T');
+    if (!clean) return NaN;
+    return Date.parse(clean.length === 16 ? clean + ':00+07:00' : clean);
+  }
+
+  function stage3TaskInsideBlock(task, block) {
+    const start = stage3DateTimeMillis(task.scheduled_start);
+    if (!Number.isFinite(start)) return false;
+    const end = start + Math.max(0, getTaskPlannedMinutes(task)) * 60000;
+    return end > start && start >= block.startMs && end <= block.endMs;
+  }
+
+  window.planStage3Task = function(taskId, dateStr) {
+    const task = (APP_STATE.data.tasks || []).find(function(item) { return String(item.task_id) === String(taskId); });
+    if (!task || !dateStr) return;
+    const minutes = getTaskPlannedMinutes(task) || 60;
+    const startTime = stage3StartTime(dateStr);
+    openTaskModal(task.task_id, {
+      scheduled_start: dateStr + ' ' + startTime,
+      scheduled_end: stage3AddMinutes(dateStr, startTime, minutes),
+      due_date: task.due_date || dateStr,
+      estimate_minutes: minutes,
+      sync_to_calendar: true
+    });
+  };
+
+  window.addStage3TaskForDay = function(dateStr) {
+    const startTime = stage3StartTime(dateStr);
+    openTaskModal('', {
+      scheduled_start: dateStr + ' ' + startTime,
+      scheduled_end: stage3AddMinutes(dateStr, startTime, 60),
+      due_date: dateStr,
+      estimate_minutes: 60,
+      sync_to_calendar: true
+    });
+  };
+
+  function stage3RenderPlanner() {
+    const data = APP_STATE.data || {};
+    const todayStr = data.todayStr || new Date().toISOString().slice(0, 10);
+    const offset = Number(APP_STATE.weekPlannerOffset) || 0;
+    const startDate = stage3ShiftDate(todayStr, offset * 7);
+    const days = getSevenDayWindow(startDate);
+    const endDate = days[6].dateStr;
+    const tasks = data.tasks || [];
+    const projects = data.projects || [];
+    const goals = data.goals || [];
+    const projectMap = {};
+    const goalMap = {};
+    projects.forEach(function(project) { projectMap[String(project.project_id)] = project; });
+    goals.forEach(function(goal) { goalMap[String(goal.goal_id)] = goal; });
+
+    const activeTasks = tasks.filter(function(task) { return task.status !== 'Done'; });
+    let totalPlanned = 0;
+    let totalActual = 0;
+    let totalCapacity = 0;
+    let overloadedDays = 0;
+
+    const dayCards = days.map(function(day) {
+      const date = new Date(day.dateStr + 'T12:00:00');
+      const dow = date.getDay();
+      const capacity = dow === 0 || dow === 6 ? 360 : 180;
+      totalCapacity += capacity;
+      const dayKey = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
+      const now = new Date();
+      const projectBlocks = day.dateStr < todayStr ? [] : projects.filter(function(project) {
+        const status = String(project.status || 'Active');
+        const deadline = String(project.deadline || '').slice(0, 10);
+        const selectedDays = String(project.schedule_days || '').split(',').map(function(item) { return item.trim(); });
+        if (String(project.schedule_mode || '').toLowerCase() !== 'auto' ||
+            status === 'Completed' || status === 'Archived' || status === 'On Hold' ||
+            !selectedDays.includes(dayKey) || (deadline && day.dateStr > deadline)) return false;
+        const time = (dow === 0 || dow === 6) ? '18:00' : '20:00';
+        const startsAt = stage3DateTimeMillis(day.dateStr + ' ' + time);
+        return day.dateStr !== todayStr || startsAt > now.getTime() || stage3HasCalendarSeries(project);
+      }).map(function(project) {
+        const weekend = dow === 0 || dow === 6;
+        const startTime = weekend ? '18:00' : '20:00';
+        const minutes = weekend ? 360 : 180;
+        return {
+          project: project,
+          start: startTime,
+          minutes: minutes,
+          startMs: stage3DateTimeMillis(day.dateStr + ' ' + startTime),
+          endMs: stage3DateTimeMillis(day.dateStr + ' ' + startTime) + minutes * 60000
+        };
+      });
+      const dayTasks = tasks.filter(function(task) {
+        return String(task.scheduled_start || '').slice(0, 10) === day.dateStr;
+      }).sort(function(a, b) {
+        return String(a.scheduled_start || '').localeCompare(String(b.scheduled_start || ''));
+      });
+      const openDayTasks = dayTasks.filter(function(task) { return task.status !== 'Done'; });
+      const coveredTaskIds = new Set();
+      openDayTasks.forEach(function(task) {
+        if (projectBlocks.some(function(block) {
+          return String(task.project_id || '') === String(block.project.project_id) && stage3TaskInsideBlock(task, block);
+        })) coveredTaskIds.add(String(task.task_id));
+      });
+      const reservedProjectMinutes = projectBlocks.reduce(function(sum, block) { return sum + block.minutes; }, 0);
+      const additionalTaskMinutes = openDayTasks.reduce(function(sum, task) {
+        return sum + (coveredTaskIds.has(String(task.task_id)) ? 0 : getTaskPlannedMinutes(task));
+      }, 0);
+      const planned = reservedProjectMinutes + additionalTaskMinutes;
+      const actual = dayTasks.reduce(function(sum, task) { return sum + (Number(task.actual_minutes) || 0); }, 0);
+      totalPlanned += planned;
+      totalActual += actual;
+      const ratio = capacity ? planned / capacity : 0;
+      if (planned > capacity) overloadedDays++;
+      const fillClass = ratio > 1 ? 'over' : (ratio >= 0.8 ? 'near' : '');
+      const fillWidth = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+      const blockRows = projectBlocks.map(function(block) {
+        const end = stage3AddMinutes(day.dateStr, block.start, block.minutes);
+        const endLabel = end.slice(11, 16) + (end.slice(0, 10) !== day.dateStr ? ' (+1 hari)' : '');
+        return '<div class="stage3-day-task" style="border-left:3px solid var(--color-primary,#4F46E5)"><div class="stage3-day-task-title">📅 ' +
+          escapeHtml(block.project.title || 'Blok fokus project') + '</div><div class="stage3-day-task-meta">' +
+          escapeHtml(block.start + '–' + endLabel) + ' · blok ' + escapeHtml(formatDurationMinutes(block.minutes)) + '<br>' +
+          (stage3HasCalendarSeries(block.project) ? '<span style="color:var(--color-success,#16A34A)">Tersinkron ke Google Calendar</span>' : '<span style="color:#B45309">Belum tersinkron ke Google Calendar</span>') +
+          (block.project.next_milestone ? '<br>Fokus: ' + escapeHtml(block.project.next_milestone) : '') + '</div></div>';
+      }).join('');
+      const taskRows = dayTasks.length ? dayTasks.map(function(task) {
+        const project = projectMap[String(task.project_id || '')];
+        const goal = goalMap[String(task.goal_id || (project && project.goal_id) || '')];
+        const start = String(task.scheduled_start || '').replace('T', ' ').slice(11, 16);
+        const duration = getTaskPlannedMinutes(task);
+        const context = [goal && goal.title ? 'Goal: ' + goal.title : '', project && project.title ? 'Rencana: ' + project.title : '']
+          .filter(Boolean).join(' · ');
+        return '<div class="stage3-day-task"><div style="display:flex;justify-content:space-between;gap:5px;align-items:flex-start"><div class="stage3-day-task-title">' + escapeHtml(task.title || 'Task') +
+          (task.status === 'Done' ? ' <span style="color:var(--color-success,#16A34A)">✓</span>' : '') +
+          '</div><button class="btn btn-secondary btn-sm" style="padding:2px 6px;font-size:9px" onclick="openTaskModal(\'' + stage3JsArg(task.task_id) + '\')">Edit</button></div><div class="stage3-day-task-meta">' + (start ? escapeHtml(start) + ' · ' : '') +
+          (duration ? escapeHtml(formatDurationMinutes(duration)) : 'durasi belum diisi') +
+          (task.actual_minutes ? ' · aktual ' + escapeHtml(formatDurationMinutes(task.actual_minutes)) : '') +
+          (coveredTaskIds.has(String(task.task_id)) ? '<br><span style="color:var(--color-success,#16A34A)">Termasuk dalam blok project</span>' : '') +
+          (context ? '<br>' + escapeHtml(context) : '') + '</div></div>';
+      }).join('') : '<div style="font-size:10px;color:var(--text-secondary);padding:5px 0">Belum ada task terjadwal.</div>';
+      const remaining = capacity - planned;
+      return '<article class="stage3-day-card ' + (day.dateStr === todayStr ? 'today' : '') + '">' +
+        '<div class="stage3-day-head"><div><div class="stage3-day-name">' + ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][dow] +
+        (day.dateStr === todayStr ? ' · Hari ini' : '') + '</div><div class="stage3-day-date">' + escapeHtml(day.dateStr) + '</div></div>' +
+        '<span class="stage3-capacity-label">Kapasitas ' + (capacity / 60) + 'j</span></div>' +
+        '<div class="stage3-capacity-track"><div class="stage3-capacity-fill ' + fillClass + '" style="width:' + fillWidth + '%"></div></div>' +
+        '<div class="stage3-day-metrics"><span>Rencana: <strong>' + escapeHtml(formatDurationMinutes(planned)) + '</strong></span>' +
+        '<span>' + (remaining >= 0 ? 'Sisa ' + escapeHtml(formatDurationMinutes(remaining)) : 'Lebih ' + escapeHtml(formatDurationMinutes(-remaining))) + '</span></div>' +
+        '<div class="stage3-day-metrics" style="margin-top:3px"><span>Aktual tercatat: ' + escapeHtml(formatDurationMinutes(actual)) + '</span>' +
+        '<span>' + openDayTasks.length + ' task aktif</span></div>' +
+        '<div class="stage3-day-tasks">' + (blockRows || '') + taskRows + '</div>' +
+        '<button class="btn btn-secondary btn-sm" style="width:100%;margin-top:9px" onclick="addStage3TaskForDay(\'' + day.dateStr + '\')">＋ Tambah task</button>' +
+        '</article>';
+    }).join('');
+
+    const unscheduled = activeTasks.filter(function(task) { return !task.scheduled_start; }).sort(function(a, b) {
+      return getDashboardTaskScore(b, todayStr) - getDashboardTaskScore(a, todayStr);
+    });
+    const showAll = Boolean(APP_STATE.weekPlannerShowAll);
+    const visibleUnscheduled = showAll ? unscheduled : unscheduled.slice(0, 10);
+    const unscheduledHtml = visibleUnscheduled.length ? visibleUnscheduled.map(function(task, index) {
+      const project = projectMap[String(task.project_id || '')];
+      const goal = goalMap[String(task.goal_id || (project && project.goal_id) || '')];
+      const linked = [goal && goal.title ? goal.title : '', project && project.title ? project.title : '']
+        .filter(Boolean).join(' → ');
+      const selectId = 'stage3-plan-date-' + index;
+      const dateOptions = days.map(function(day) {
+        const selected = task.due_date && task.due_date >= startDate && task.due_date <= endDate
+          ? task.due_date === day.dateStr : day.dateStr === startDate;
+        return '<option value="' + day.dateStr + '" ' + (selected ? 'selected' : '') + '>' +
+          ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][new Date(day.dateStr + 'T12:00:00').getDay()] + ' · ' + escapeHtml(day.dateStr) + '</option>';
+      }).join('');
+      return '<div class="stage3-unscheduled-row"><div><div style="font-size:12px;font-weight:650">' + escapeHtml(task.title || 'Task') +
+        '</div><div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">' + escapeHtml(task.priority || 'Medium') +
+        (task.due_date ? ' · Tenggat ' + escapeHtml(task.due_date) : ' · Tanpa tenggat') +
+        (getTaskPlannedMinutes(task) ? ' · ' + escapeHtml(formatDurationMinutes(getTaskPlannedMinutes(task))) : ' · estimasi 1 jam bila belum diisi') +
+        (linked ? '<br>Terhubung: ' + escapeHtml(linked) : ' · Task mandiri') + '</div></div>' +
+        '<select class="select" id="' + selectId + '" aria-label="Pilih hari untuk menjadwalkan ' + escapeHtml(task.title || 'task') + '">' + dateOptions + '</select>' +
+        '<button class="btn btn-primary btn-sm" onclick="planStage3Task(\'' + stage3JsArg(task.task_id) + '\', this.parentElement.querySelector(\'select\').value)">Jadwalkan</button></div>';
+    }).join('') : '<div class="empty-state">Semua task aktif sudah memiliki jadwal. Anda tetap bisa menambah task baru dari kartu hari.</div>';
+
+    const monthDay = function(dateStr) {
+      const parts = dateStr.split('-');
+      return parts[2] + '/' + parts[1];
+    };
+    const periodLabel = monthDay(startDate) + ' – ' + monthDay(endDate);
+    return '<section class="card"><div class="card-header"><div><div class="card-title">Rencana Mingguan · ' + periodLabel + '</div>' +
+      '<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">Susun task ke hari tertentu, lihat kapasitas, dan bandingkan estimasi dengan aktual yang Anda catat.</div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="APP_STATE.weekPlannerOffset=(Number(APP_STATE.weekPlannerOffset)||0)-1;renderCurrentView()">← 7 hari</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.weekPlannerOffset=0;renderCurrentView()">Hari ini</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.weekPlannerOffset=(Number(APP_STATE.weekPlannerOffset)||0)+1;renderCurrentView()">7 hari →</button></div></div>' +
+      '<div class="stage3-plan-note"><strong>Kapasitas asumsi:</strong> weekdays 3 jam per hari dan weekend 6 jam per hari. Blok berulang project dari Calendar ikut dihitung di sini; task yang dijadwalkan di dalam bloknya tidak dihitung dua kali. Ini alat perencanaan, bukan pelacak aktivitas: waktu aktual berasal dari menit yang Anda isi pada task.</div>' +
+      '<div class="stage3-plan-toolbar"><div class="stage3-plan-summary"><div class="stage3-plan-stat">Kapasitas<strong>' + escapeHtml(formatDurationMinutes(totalCapacity)) + '</strong></div>' +
+      '<div class="stage3-plan-stat">Task terjadwal<strong>' + escapeHtml(formatDurationMinutes(totalPlanned)) + '</strong></div>' +
+      '<div class="stage3-plan-stat">Aktual tercatat<strong>' + escapeHtml(formatDurationMinutes(totalActual)) + '</strong></div>' +
+      '<div class="stage3-plan-stat">Hari melebihi kapasitas<strong>' + overloadedDays + '</strong></div></div>' +
+      '<button class="btn btn-primary btn-sm" onclick="addStage3TaskForDay(\'' + startDate + '\')">＋ Task pada ' + escapeHtml(startDate) + '</button></div>' +
+      '<div class="stage3-week-scroll"><div class="stage3-week-grid">' + dayCards + '</div></div></section>' +
+      '<section class="card" style="margin-top:14px"><div class="card-header"><div><div class="card-title">Task Belum Dijadwalkan (' + unscheduled.length + ')</div>' +
+      '<div style="font-size:11px;color:var(--text-secondary);margin-top:3px">Pilih hari; task tetap bisa berdiri sendiri atau mengikuti Goal dan Rencana yang sudah ditautkan.</div></div>' +
+      (unscheduled.length > 10 ? '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.weekPlannerShowAll=' + (!showAll) + ';renderCurrentView()">' + (showAll ? 'Tampilkan 10 teratas' : 'Tampilkan semua') + '</button>' : '') + '</div>' +
+      unscheduledHtml + '</section>';
+  }
+
+  renderWeeklyReviewView = function() {
+    const baseHtml = baseWeeklyReviewView();
+    const tabStart = baseHtml.indexOf('<div class="subtabs">');
+    if (tabStart < 0) return baseHtml;
+    const tabEnd = baseHtml.indexOf('</div>', tabStart);
+    if (tabEnd < 0) return baseHtml;
+    const planButton = '<button class="btn-chip ' + (APP_STATE.weeklyTab === 'plan' ? 'active' : '') +
+      '" onclick="APP_STATE.weeklyTab=\'plan\';renderCurrentView()">4. Rencana Mingguan</button>';
+    const tabShell = baseHtml.slice(0, tabEnd) + planButton + baseHtml.slice(tabEnd);
+    if (APP_STATE.weeklyTab !== 'plan') return tabShell;
+    return tabShell.slice(0, tabEnd + planButton.length) + '</div>' + stage3RenderPlanner();
   };
 })();
 </script>
