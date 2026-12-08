@@ -428,6 +428,78 @@
       .content-area { padding: 14px; }
       .topbar { padding: 10px 14px; }
     }
+      /* My Command Center 2.0 — Stage 2 executive dashboard */
+    .stage2-dashboard { display:grid; gap:16px; padding-bottom:20px; }
+    .stage2-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; min-height:190px; padding:28px 30px; border-radius:18px; color:#F8FAFC; background:radial-gradient(circle at 90% 12%, rgba(56,189,248,.34), transparent 30%), linear-gradient(125deg,#0B1220 0%,#162B4D 58%,#214B69 100%); box-shadow:0 16px 34px rgba(15,23,42,.16); overflow:hidden; position:relative; }
+    .stage2-hero-copy { position:relative; z-index:1; max-width:690px; }
+    .stage2-eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#BAE6FD; }
+    .stage2-eyebrow:before { content:""; width:7px; height:7px; border-radius:50%; background:#38BDF8; box-shadow:0 0 0 4px rgba(56,189,248,.16); }
+    .stage2-hero h1 { margin:12px 0 6px; font-size:clamp(25px,3vw,34px); letter-spacing:-.04em; line-height:1.12; color:#fff; }
+    .stage2-hero p { max-width:580px; color:#CBD5E1; font-size:13px; }
+    .stage2-date-pill { display:inline-flex; margin-top:17px; padding:7px 11px; border:1px solid rgba(226,232,240,.2); border-radius:999px; background:rgba(15,23,42,.24); color:#E2E8F0; font-size:11px; }
+    .stage2-hero-actions { display:flex; gap:8px; flex-shrink:0; position:relative; z-index:1; }
+    .stage2-hero .stage2-btn-light { background:#F8FAFC; color:#0F172A; border-color:#F8FAFC; font-weight:700; }
+    .stage2-hero .stage2-btn-quiet { background:rgba(15,23,42,.18); border-color:rgba(226,232,240,.28); color:#F8FAFC; }
+    .stage2-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .stage2-kpi { min-width:0; background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:15px 17px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+    .stage2-kpi-head { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#64748B; font-size:11px; font-weight:700; }
+    .stage2-kpi-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:#F1F5F9; font-size:15px; }
+    .stage2-kpi-value { display:block; margin-top:9px; color:#0F172A; font-size:27px; line-height:1; letter-spacing:-.04em; font-weight:800; }
+    .stage2-kpi-note { display:block; margin-top:7px; color:#94A3B8; font-size:10.5px; }
+    .stage2-main-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr); gap:14px; align-items:stretch; }
+    .stage2-panel { background:#fff; border:1px solid #E2E8F0; border-radius:15px; padding:18px; box-shadow:0 2px 8px rgba(15,23,42,.04); min-width:0; }
+    .stage2-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:13px; }
+    .stage2-panel-title { font-size:14px; font-weight:800; letter-spacing:-.02em; color:#0F172A; }
+    .stage2-panel-subtitle { margin-top:3px; color:#94A3B8; font-size:10.5px; }
+    .stage2-priority-list { display:grid; gap:9px; }
+    .stage2-priority-card { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:11px; align-items:start; padding:12px; border:1px solid #E8EDF4; border-radius:12px; background:linear-gradient(110deg,#fff,#FBFDFF); }
+    .stage2-priority-rank { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; color:#1D4ED8; background:#EFF6FF; font-size:12px; font-weight:800; }
+    .stage2-priority-title { font-size:13px; line-height:1.35; font-weight:750; color:#172033; }
+    .stage2-priority-context { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; color:#64748B; font-size:10.5px; }
+    .stage2-priority-actions { display:flex; align-items:center; gap:5px; }
+    .stage2-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:999px; background:#F1F5F9; color:#475569; font-size:10px; font-weight:700; white-space:nowrap; }
+    .stage2-chip.danger { color:#B91C1C; background:#FEF2F2; }
+    .stage2-chip.warn { color:#B45309; background:#FFF7ED; }
+    .stage2-chip.good { color:#047857; background:#ECFDF5; }
+    .stage2-capacity { height:100%; display:flex; flex-direction:column; }
+    .stage2-capacity-total { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin:8px 0 4px; }
+    .stage2-capacity-number { font-size:31px; line-height:1; font-weight:800; letter-spacing:-.04em; color:#0F172A; }
+    .stage2-capacity-caption { color:#64748B; font-size:10.5px; text-align:right; }
+    .stage2-capacity-track { height:10px; margin:12px 0 8px; border-radius:999px; background:#E2E8F0; overflow:hidden; }
+    .stage2-capacity-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#38BDF8,#2563EB); transition:width .25s ease; }
+    .stage2-capacity-fill.over { background:linear-gradient(90deg,#FB923C,#DC2626); }
+    .stage2-breakdown-row { display:flex; justify-content:space-between; gap:10px; color:#64748B; font-size:11px; margin-top:8px; }
+    .stage2-breakdown-row strong { color:#1E293B; }
+    .stage2-note { margin-top:auto; padding-top:14px; color:#94A3B8; font-size:10.5px; line-height:1.5; }
+    .stage2-project-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .stage2-project-card { padding:13px; border:1px solid #E8EDF4; border-radius:12px; background:#FCFDFE; min-width:0; }
+    .stage2-project-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .stage2-project-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:750; color:#172033; }
+    .stage2-project-meta { display:flex; flex-wrap:wrap; gap:5px 9px; margin-top:7px; color:#64748B; font-size:10px; }
+    .stage2-project-next { margin-top:7px; color:#475569; font-size:10.5px; line-height:1.4; }
+    .stage2-project-progress { height:6px; margin-top:10px; overflow:hidden; border-radius:999px; background:#E9EEF5; }
+    .stage2-project-progress span { display:block; height:100%; background:linear-gradient(90deg,#6366F1,#38BDF8); border-radius:inherit; }
+    .stage2-deadline-list { display:grid; gap:4px; }
+    .stage2-deadline-item { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid #EEF2F6; }
+    .stage2-deadline-item:last-child { border-bottom:0; }
+    .stage2-deadline-title { min-width:0; font-size:11.5px; font-weight:650; color:#273449; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stage2-deadline-meta { color:#94A3B8; font-size:10px; margin-top:3px; }
+    .stage2-bottom-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+    .stage2-coach { background:linear-gradient(135deg,#F5F3FF,#F8FAFC 72%); border-color:#DDD6FE; }
+    .stage2-coach-label { display:inline-flex; padding:4px 8px; border-radius:999px; background:#EDE9FE; color:#5B21B6; font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+    .stage2-coach p { color:#5B6474; font-size:11.5px; line-height:1.5; margin:7px 0 12px; }
+    .stage2-coach details { margin:8px 0 12px; }
+    .stage2-coach summary { cursor:pointer; color:#5B21B6; font-size:11px; font-weight:700; }
+    .stage2-coach pre { max-height:210px; overflow:auto; white-space:pre-wrap; margin-top:8px; padding:11px; border:1px solid #E5E7EB; border-radius:9px; background:rgba(255,255,255,.78); color:#475569; font:10px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .stage2-agenda-list { display:grid; gap:0; }
+    .stage2-agenda-item { display:flex; align-items:flex-start; gap:9px; padding:9px 0; border-bottom:1px solid #EEF2F6; }
+    .stage2-agenda-item:last-child { border-bottom:0; }
+    .stage2-agenda-dot { width:8px; height:8px; margin-top:5px; border-radius:50%; background:#38BDF8; flex-shrink:0; }
+    .stage2-agenda-text { min-width:0; font-size:11.5px; color:#334155; }
+    .stage2-agenda-text small { display:block; color:#94A3B8; font-size:10px; margin-top:2px; }
+    .stage2-empty { padding:15px 10px; border:1px dashed #CBD5E1; border-radius:10px; color:#94A3B8; font-size:11px; text-align:center; }
+    @media (max-width: 960px) { .stage2-main-grid, .stage2-bottom-grid { grid-template-columns:1fr; } .stage2-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 620px) { .stage2-hero { display:block; padding:22px 19px; } .stage2-hero-actions { margin-top:17px; } .stage2-kpis { gap:8px; } .stage2-kpi { padding:12px; } .stage2-kpi-value { font-size:23px; } .stage2-project-grid { grid-template-columns:1fr; } .stage2-priority-card { grid-template-columns:30px minmax(0,1fr); } .stage2-priority-actions { grid-column:2; } .stage2-panel { padding:14px; } }
   </style>
 </head>
 <body>
@@ -4406,5 +4478,337 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
     }
 
   </script>
+<script>
+/* STAGE2_RENDER_PATCH */
+(function() {
+  VIEW_TITLES.today = 'My Command Center';
+  document.title = 'My Command Center 2.0';
+  const subtitle = document.querySelector('.sidebar-subtitle');
+  if (subtitle) subtitle.textContent = 'Personal Productivity Operating System 2.0';
+  const homeNav = document.querySelector('.nav-item[data-view="today"] span:first-child');
+  if (homeNav) homeNav.textContent = 'Executive Dashboard';
+  const heading = document.getElementById('topbarTitle');
+  if (heading) heading.textContent = 'My Command Center';
+
+  function getAutoDailyCapacityMinutes(data) {
+    const supplied = Number(data && data.dailyCapacityMinutes);
+    if (Number.isFinite(supplied) && supplied > 0) return supplied;
+    const day = String((data && data.dayName) || '').toLowerCase();
+    return ['saturday', 'sunday', 'sabtu', 'minggu'].includes(day) ? 360 : 180;
+  }
+
+  function getDeadlineOffsetDays(dateStr, todayStr) {
+    if (!dateStr) return null;
+    const start = Date.parse(String(todayStr) + 'T12:00:00+07:00');
+    const end = Date.parse(String(dateStr) + 'T12:00:00+07:00');
+    return Number.isFinite(start) && Number.isFinite(end) ? Math.round((end - start) / 86400000) : null;
+  }
+
+  function getStage2DueChip(dateStr, todayStr) {
+    const days = getDeadlineOffsetDays(dateStr, todayStr);
+    if (days === null) return '<span class="stage2-chip">Tanpa tenggat</span>';
+    if (days < 0) return '<span class="stage2-chip danger">Terlambat ' + Math.abs(days) + ' hari</span>';
+    if (days === 0) return '<span class="stage2-chip danger">Jatuh tempo hari ini</span>';
+    if (days <= 3) return '<span class="stage2-chip warn">' + days + ' hari lagi</span>';
+    if (days <= 7) return '<span class="stage2-chip warn">Minggu ini</span>';
+    return '<span class="stage2-chip">Tenggat ' + escapeHtml(dateStr) + '</span>';
+  }
+
+  function renderStage2PriorityCard(task, index, projectMap, todayStr) {
+    const project = projectMap[String(task.project_id || '')];
+    const estimate = getTaskPlannedMinutes(task);
+    const context = project ? 'Project: ' + escapeHtml(project.title) : escapeHtml(task.module_source || 'General');
+    const editCall = "openTaskModal('" + escapeHtml(task.task_id) + "')";
+    return '<article class="stage2-priority-card"><div class="stage2-priority-rank">0' + (index + 1) + '</div>' +
+      '<div><div class="stage2-priority-title">' + escapeHtml(task.title) + '</div>' +
+      '<div class="stage2-priority-context">' + getPriorityBadge(task.priority) + getModuleBadge(task.module_source) +
+      '<span>' + context + '</span><span>⏱ ' + escapeHtml(estimate ? formatDurationMinutes(estimate) : 'Estimasi belum diisi') +
+      '</span>' + getStage2DueChip(task.due_date, todayStr) + '</div></div>' +
+      '<div class="stage2-priority-actions"><button class="btn btn-secondary btn-sm" onclick="' + editCall + '">Edit</button></div></article>';
+  }
+
+  function buildDailyCoachPrompt() {
+    const data = APP_STATE.data || {};
+    const tasks = (data.tasks || []).filter(function(task) { return task.status !== 'Done'; })
+      .sort(function(a, b) { return getDashboardTaskScore(b, data.todayStr) - getDashboardTaskScore(a, data.todayStr); }).slice(0, 8);
+    const projects = (data.projects || []).filter(function(project) {
+      return project.status !== 'Completed' && project.status !== 'Archived';
+    }).slice(0, 5);
+    const taskLines = tasks.map(function(task) {
+      const project = (data.projects || []).find(function(item) {
+        return String(item.project_id) === String(task.project_id || '');
+      });
+      const estimate = getTaskPlannedMinutes(task);
+      return '- ' + String(task.title || '(tanpa judul)') + ' | Prioritas: ' + String(task.priority || 'Medium') +
+        ' | Status: ' + String(task.status || 'To Do') + ' | Tenggat: ' + String(task.due_date || 'belum ditetapkan') +
+        ' | Estimasi: ' + (estimate ? formatDurationMinutes(estimate) : 'belum ada') +
+        ' | Project: ' + (project ? String(project.title) : String(task.module_source || 'General'));
+    }).join('\n');
+    const projectLines = projects.map(function(project) {
+      return '- ' + String(project.title || '(tanpa nama)') + ' | Progres: ' + (Number(project.progress_pct) || 0) +
+        '% | Tenggat: ' + String(project.deadline || 'belum ditetapkan') +
+        ' | Langkah berikutnya: ' + String(project.next_milestone || 'belum ditetapkan');
+    }).join('\n');
+    const capacity = getAutoDailyCapacityMinutes(data);
+    const todayWork = (data.tasks || []).filter(function(task) {
+      return task.status !== 'Done' &&
+        (String(task.scheduled_start || '').startsWith(String(data.todayStr || '')) || task.due_date === data.todayStr);
+    }).reduce(function(total, task) { return total + getTaskPlannedMinutes(task); }, 0);
+    return [
+      'Bertindaklah sebagai coach produktivitas yang membantu saya menyelesaikan pekerjaan penting sesuai tenggat.',
+      'Tanggal: ' + String(data.dayName || '') + ', ' + String(data.todayStr || '') + ' (Asia/Jakarta).',
+      'Waktu fokus tersedia: ' + formatDurationMinutes(capacity) + ' (otomatis: hari kerja 3 jam, akhir pekan 6 jam).',
+      'Estimasi pekerjaan terjadwal atau jatuh tempo hari ini: ' + formatDurationMinutes(todayWork) + '.',
+      '',
+      'Tugas terbuka terpenting:',
+      taskLines || '- Belum ada tugas terbuka.',
+      '',
+      'Project aktif:',
+      projectLines || '- Belum ada project aktif.',
+      '',
+      'Pilih maksimal tiga prioritas, susun urutan yang realistis, tandai risiko tenggat, dan sebutkan apa yang sebaiknya ditunda.'
+    ].join('\n');
+  }
+
+  function copyDailyCoachPromptFallback(prompt) {
+    const field = document.createElement('textarea');
+    field.value = prompt;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    try {
+      document.execCommand('copy');
+      showToast('Prompt produktivitas disalin.');
+    } catch (error) {
+      showToast('Tidak dapat menyalin prompt. Buka preview lalu salin manual.');
+    }
+    field.remove();
+  }
+
+  function copyDailyCoachPrompt() {
+    const prompt = buildDailyCoachPrompt();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(prompt)
+        .then(function() { showToast('Prompt produktivitas disalin. Tempelkan ke ChatGPT untuk meminta analisis.'); })
+        .catch(function() { copyDailyCoachPromptFallback(prompt); });
+    } else {
+      copyDailyCoachPromptFallback(prompt);
+    }
+  }
+
+  renderTodayView = function() {
+    const data = APP_STATE.data || {};
+    const todayStr = data.todayStr || '';
+    const tasks = data.tasks || [];
+    const projects = data.projects || [];
+    const routines = data.todayRoutines || [];
+    const contents = data.contents || [];
+    const products = data.products || [];
+    const activeTasks = tasks.filter(function(task) { return task.status !== 'Done'; });
+    const overdue = activeTasks.filter(function(task) { return task.due_date && task.due_date < todayStr; })
+      .sort(function(a, b) { return String(a.due_date).localeCompare(String(b.due_date)); });
+    const dueLimit = getDateOffsetString(todayStr, 7);
+    const dueSoon = activeTasks.filter(function(task) {
+      return task.due_date && task.due_date >= todayStr && task.due_date <= dueLimit;
+    }).sort(function(a, b) { return String(a.due_date).localeCompare(String(b.due_date)); });
+    const activeProjects = projects.filter(function(project) {
+      return project.status !== 'Completed' && project.status !== 'Archived';
+    }).sort(function(a, b) {
+      return String(a.deadline || '9999-12-31').localeCompare(String(b.deadline || '9999-12-31'));
+    });
+    const projectMap = {};
+    projects.forEach(function(project) { projectMap[String(project.project_id)] = project; });
+    const inProgress = activeTasks.filter(function(task) { return task.status === 'In Progress'; });
+    const topTasks = activeTasks.slice().sort(function(a, b) {
+      const difference = getDashboardTaskScore(b, todayStr) - getDashboardTaskScore(a, todayStr);
+      return difference || String(a.due_date || '9999-12-31').localeCompare(String(b.due_date || '9999-12-31'));
+    }).slice(0, 3);
+    const todayTasks = activeTasks.filter(function(task) {
+      return String(task.scheduled_start || '').startsWith(todayStr) || task.due_date === todayStr;
+    });
+    const planned = todayTasks.reduce(function(total, task) { return total + getTaskPlannedMinutes(task); }, 0);
+    const unestimated = todayTasks.filter(function(task) { return getTaskPlannedMinutes(task) <= 0; }).length;
+    const capacity = getAutoDailyCapacityMinutes(data);
+    const overCapacity = planned > capacity;
+    const percent = Math.min(100, Math.round(planned / capacity * 100));
+    const upcomingProjects = activeProjects.filter(function(project) {
+      const days = getDeadlineOffsetDays(project.deadline, todayStr);
+      return days !== null && days >= 0 && days <= 30;
+    });
+    const priorityHtml = topTasks.length
+      ? topTasks.map(function(task, index) { return renderStage2PriorityCard(task, index, projectMap, todayStr); }).join('')
+      : '<div class="stage2-empty">Belum ada tugas terbuka. Tambahkan tugas berikutnya dari tombol di atas.</div>';
+    const projectHtml = activeProjects.length
+      ? activeProjects.slice(0, 4).map(function(project) {
+          const progress = Math.max(0, Math.min(100, Number(project.progress_pct) || 0));
+          const openCount = activeTasks.filter(function(task) { return String(task.project_id || '') === String(project.project_id); }).length;
+          const days = getDeadlineOffsetDays(project.deadline, todayStr);
+          const risk = days === null ? '<span class="stage2-chip">Tanpa tenggat</span>'
+            : days < 0 ? '<span class="stage2-chip danger">Terlambat ' + Math.abs(days) + ' hari</span>'
+            : days <= 3 ? '<span class="stage2-chip warn">Tenggat ' + (days === 0 ? 'hari ini' : days + ' hari lagi') + '</span>'
+            : '<span class="stage2-chip good">Berjalan</span>';
+          return '<article class="stage2-project-card"><div class="stage2-project-top"><div class="stage2-project-name">' +
+            escapeHtml(project.title || 'Project') + '</div>' + risk + '</div><div class="stage2-project-meta">' +
+            escapeHtml(project.project_type || 'Project') + ' · ' + openCount + ' tugas terbuka · ' + progress + '% selesai</div>' +
+            '<div class="stage2-project-next">Berikutnya: ' + escapeHtml(project.next_milestone || 'Tentukan langkah berikutnya') +
+            '</div><div class="stage2-project-progress"><span style="width:' + progress + '%"></span></div>' +
+            '<div style="display:flex;justify-content:flex-end;margin-top:9px"><button class="btn btn-secondary btn-sm" onclick="navigateTo(\'goals\')">Buka portfolio →</button></div></article>';
+        }).join('')
+      : '<div class="stage2-empty">Portfolio project masih kosong. Tambahkan project di Goals &amp; Roadmap.</div>';
+    const overdueHtml = overdue.length
+      ? overdue.slice(0, 4).map(function(task) {
+          return '<div class="stage2-deadline-item"><div style="min-width:0"><div class="stage2-deadline-title">' +
+            escapeHtml(task.title) + '</div><div class="stage2-deadline-meta">' + escapeHtml(task.module_source || 'General') +
+            ' · Tenggat ' + escapeHtml(task.due_date) + '</div></div><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+            escapeHtml(task.task_id) + '\')">Atur</button></div>';
+        }).join('')
+      : '<div class="stage2-empty">Tidak ada tugas yang terlambat.</div>';
+    const dueHtml = dueSoon.length
+      ? dueSoon.slice(0, 5).map(function(task) {
+          return '<div class="stage2-deadline-item"><div style="min-width:0"><div class="stage2-deadline-title">' +
+            escapeHtml(task.title) + '</div><div class="stage2-deadline-meta">' + escapeHtml(task.module_source || 'General') +
+            ' · ' + escapeHtml(task.due_date) + '</div></div>' + getStage2DueChip(task.due_date, todayStr) + '</div>';
+        }).join('')
+      : '<div class="stage2-empty">Tidak ada tenggat dalam tujuh hari ke depan.</div>';
+    const routineHtml = routines.slice(0, 4).map(function(item) {
+      return '<div class="stage2-agenda-item"><span class="stage2-agenda-dot"></span><div class="stage2-agenda-text">' +
+        escapeHtml(item.activity_name) + '<small>Rutinitas · ' + escapeHtml(item.start_time) +
+        (item.end_time ? '–' + escapeHtml(item.end_time) : '') + ' WIB</small></div></div>';
+    }).join('');
+    const contentHtml = contents.filter(function(item) {
+      return item.status !== 'Published' && String(item.scheduled_at || '').startsWith(todayStr);
+    }).slice(0, 3).map(function(item) {
+      return '<div class="stage2-agenda-item"><span class="stage2-agenda-dot" style="background:#8B5CF6"></span><div class="stage2-agenda-text">' +
+        escapeHtml(item.hook || item.title || 'Konten terjadwal') + '<small>' + escapeHtml(normalizeAccount(item.account)) +
+        ' · ' + escapeHtml(String(item.scheduled_at || '').slice(11, 16)) + ' WIB</small></div></div>';
+    }).join('');
+    const agenda = routineHtml + contentHtml || '<div class="stage2-empty">Belum ada rutinitas atau konten terjadwal hari ini.</div>';
+    const dateLabel = todayStr ? new Intl.DateTimeFormat('id-ID', {
+      weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Jakarta'
+    }).format(new Date(todayStr + 'T12:00:00+07:00')) : '';
+    const promptPreview = buildDailyCoachPrompt();
+    const capacityMessage = overCapacity
+      ? 'Rencana melebihi kapasitas sebanyak ' + formatDurationMinutes(planned - capacity) + '.'
+      : 'Sisa ruang fokus sekitar ' + formatDurationMinutes(capacity - planned) + '.';
+    const productCount = products.filter(function(product) { return product.completion_status !== 'Completed'; }).length;
+
+    return '<div class="stage2-dashboard">' +
+      '<section class="stage2-hero"><div class="stage2-hero-copy"><span class="stage2-eyebrow">EXECUTIVE DASHBOARD · PERSONAL OS 2.0</span>' +
+      '<h1>My Command Center</h1><p>Fokus pada pekerjaan yang paling penting, pantau tenggat sebelum terlambat, dan jaga rencana tetap realistis.</p>' +
+      '<span class="stage2-date-pill">◷ ' + escapeHtml(data.dayName || '') + ' · ' + escapeHtml(dateLabel) + ' · Asia/Jakarta</span></div>' +
+      '<div class="stage2-hero-actions"><button class="btn stage2-btn-light" onclick="openTaskModal()">＋ Tugas</button>' +
+      '<button class="btn stage2-btn-quiet" onclick="openIdeaModal()">＋ Ide</button></div></section>' +
+      '<section class="stage2-kpis">' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Tugas terbuka</span><span class="stage2-kpi-icon">✓</span></div><strong class="stage2-kpi-value">' +
+      activeTasks.length + '</strong><span class="stage2-kpi-note">' + inProgress.length + ' sedang dikerjakan</span></article>' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Tugas terlambat</span><span class="stage2-kpi-icon" style="background:#FEF2F2">!</span></div><strong class="stage2-kpi-value" style="color:' +
+      (overdue.length ? '#DC2626' : '#0F172A') + '">' + overdue.length + '</strong><span class="stage2-kpi-note">Perlu ditinjau hari ini</span></article>' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Project aktif</span><span class="stage2-kpi-icon" style="background:#EEF2FF">◈</span></div><strong class="stage2-kpi-value">' +
+      activeProjects.length + '</strong><span class="stage2-kpi-note">' + upcomingProjects.length + ' bertenggat dalam 30 hari</span></article>' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Ruang fokus otomatis</span><span class="stage2-kpi-icon" style="background:#ECFEFF">◷</span></div><strong class="stage2-kpi-value">' +
+      formatDurationMinutes(capacity) + '</strong><span class="stage2-kpi-note">3 jam weekday · 6 jam weekend</span></article></section>' +
+      '<section class="stage2-main-grid"><article class="stage2-panel"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Today’s Top Priorities</div>' +
+      '<div class="stage2-panel-subtitle">Maksimal tiga tugas, diurutkan menurut prioritas dan kedekatan tenggat</div></div>' +
+      '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.taskTab=\'list\';navigateTo(\'tasks\')">Semua tugas →</button></div>' +
+      '<div class="stage2-priority-list">' + priorityHtml + '</div></article>' +
+      '<article class="stage2-panel stage2-capacity"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Kapasitas kerja hari ini</div>' +
+      '<div class="stage2-panel-subtitle">Otomatis berdasarkan hari dalam minggu</div></div><span class="stage2-chip good">Otomatis</span></div>' +
+      '<div class="stage2-capacity-total"><strong class="stage2-capacity-number">' + formatDurationMinutes(planned) +
+      '</strong><span class="stage2-capacity-caption">estimasi terjadwal<br>hari ini</span></div>' +
+      '<div class="stage2-capacity-track"><div class="stage2-capacity-fill' + (overCapacity ? ' over' : '') + '" style="width:' +
+      percent + '%"></div></div><div class="stage2-breakdown-row"><span>Kapasitas fokus</span><strong>' +
+      formatDurationMinutes(capacity) + '</strong></div><div class="stage2-breakdown-row"><span>Ruang tersisa</span><strong>' +
+      (overCapacity ? '−' + formatDurationMinutes(planned - capacity) : formatDurationMinutes(capacity - planned)) +
+      '</strong></div><div class="stage2-breakdown-row"><span>Tugas tanpa estimasi</span><strong>' + unestimated +
+      '</strong></div><div class="stage2-note">' + escapeHtml(capacityMessage) +
+      ' Kapasitas otomatis 3 jam pada Senin–Jumat dan 6 jam pada Sabtu–Minggu; tidak perlu diisi manual.</div></article></section>' +
+      '<section class="stage2-main-grid"><article class="stage2-panel"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Project Portfolio</div>' +
+      '<div class="stage2-panel-subtitle">Progres, langkah berikutnya, dan hubungan project dengan tugas</div></div>' +
+      '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'goals\')">Kelola project →</button></div>' +
+      '<div class="stage2-project-grid">' + projectHtml + '</div></article>' +
+      '<article class="stage2-panel"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Deadline &amp; Risks</div>' +
+      '<div class="stage2-panel-subtitle">' + overdue.length + ' terlambat · ' + dueSoon.length + ' tenggat dalam tujuh hari</div></div>' +
+      '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.taskTab=\'list\';navigateTo(\'tasks\')">Tinjau tugas →</button></div>' +
+      '<div class="stage2-deadline-list"><div class="section-label" style="margin:0 0 3px">Terlambat</div>' + overdueHtml +
+      '<div class="section-label" style="margin:11px 0 3px">Berikutnya</div>' + dueHtml + '</div></article></section>' +
+      '<section class="stage2-bottom-grid"><article class="stage2-panel stage2-coach"><div class="stage2-panel-head"><div>' +
+      '<span class="stage2-coach-label">AI Productivity Coach · tanpa API</span><div class="stage2-panel-title" style="margin-top:9px">Minta bantuan dari konteks kerjamu</div></div></div>' +
+      '<p>Prompt ini merangkum tugas, tenggat, estimasi, dan project aktif. Data tidak dikirim otomatis; salin hanya jika ingin membawanya ke ChatGPT.</p>' +
+      '<details><summary>Lihat konteks prompt</summary><pre>' + escapeHtml(promptPreview) + '</pre></details>' +
+      '<button class="btn btn-primary btn-sm" onclick="copyDailyCoachPrompt()">Salin prompt untuk ChatGPT</button></article>' +
+      '<article class="stage2-panel"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Agenda hari ini</div>' +
+      '<div class="stage2-panel-subtitle">Rutinitas dan konten yang terjadwal</div></div><button class="btn btn-secondary btn-sm" onclick="navigateTo(\'tasks\')">Buka kalender →</button></div>' +
+      '<div class="stage2-agenda-list">' + agenda + '</div><div class="stage2-panel-subtitle" style="margin-top:12px">Tugas berjalan: <strong>' +
+      inProgress.length + '</strong> · Produk aktif: <strong>' + productCount + '</strong></div></article></section></div>';
+  };
+
+  renderTaskRow = function(task, compact) {
+    const done = task.status === 'Done';
+    const hasCalTime = Boolean(task.scheduled_start || task.due_date);
+    const project = ((APP_STATE.data && APP_STATE.data.projects) || []).find(function(item) {
+      return String(item.project_id) === String(task.project_id || '');
+    });
+    const planned = getTaskPlannedMinutes(task);
+    const actual = Number(task.actual_minutes) || 0;
+    const id = escapeHtml(task.task_id);
+    return '<div class="task-item" style="flex-wrap:wrap;"><div class="task-left">' +
+      '<input type="checkbox" class="task-checkbox" ' + (done ? 'checked' : '') +
+      ' onchange="handleToggleTask(\'' + id + '\', this.checked)"><div style="min-width:0">' +
+      '<div class="task-title ' + (done ? 'done' : '') + '">' + (task.is_milestone ? '🏁 ' : '') +
+      escapeHtml(task.title) + '</div><div class="task-meta">' + getModuleBadge(task.module_source) +
+      getPriorityBadge(task.priority) + '<span>Status: <strong>' + escapeHtml(task.status) + '</strong></span>' +
+      (project ? '<span class="stage2-chip">◈ ' + escapeHtml(project.title) + '</span>' : '') +
+      (task.due_date ? '<span>📅 Due: ' + escapeHtml(task.due_date) + '</span>' : '') +
+      (planned > 0 ? '<span>Est: ' + escapeHtml(formatDurationMinutes(planned)) + '</span>' : '') +
+      (actual > 0 ? '<span>Aktual: ' + escapeHtml(formatDurationMinutes(actual)) + '</span>' : '') +
+      (task.ref_id ? '<span>🔗 ' + escapeHtml(task.ref_id) + '</span>' : '') +
+      (task.outlook_event_id ? '<span class="badge badge-done">📅 GCal Synced</span>' : '') +
+      '</div></div></div><div style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0;">' +
+      ((!compact && hasCalTime) ? '<button class="btn btn-secondary btn-sm" onclick="handleSyncTaskCalendar(\'' + id +
+      '\')" title="Sync ke Google Calendar">📅 GCal</button><button class="btn btn-secondary btn-sm" onclick="openOutlookWebForTask(\'' +
+      id + '\')" title="Buka di Outlook Web">Outlook ↗</button><button class="btn btn-secondary btn-sm" onclick="downloadSingleTaskIcs(\'' +
+      id + '\')" title="Download .ICS">.ICS</button>' : '') +
+      '<button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' + id + '\')">Edit</button>' +
+      (!compact ? '<button class="btn btn-danger btn-sm" onclick="handleDeleteTask(\'' + id + '\')">Hapus</button>' : '') +
+      '</div></div>';
+  };
+  if (!Object.prototype.hasOwnProperty.call(APP_STATE, 'taskFilterProject')) APP_STATE.taskFilterProject = 'ALL';
+  const baseTaskListView = renderTasksAndCalendarView;
+  renderTasksAndCalendarView = function() {
+    const data = APP_STATE.data || {};
+    const sourceTasks = data.tasks || [];
+    const selectedProject = APP_STATE.taskFilterProject || 'ALL';
+    const projectTasks = APP_STATE.taskTab === 'list' && selectedProject !== 'ALL'
+      ? sourceTasks.filter(function(task) { return String(task.project_id || '') === String(selectedProject); })
+      : sourceTasks;
+    const anchor = '<select class="select" onchange="APP_STATE.taskFilterStatus=this.value; renderCurrentView();">';
+    let html;
+    data.tasks = projectTasks;
+    try {
+      html = baseTaskListView();
+    } finally {
+      data.tasks = sourceTasks;
+    }
+    if (APP_STATE.taskTab !== 'list' || html.indexOf(anchor) < 0) return html;
+    const projectSelect = '<select class="select" id="taskProjectFilter" onchange="APP_STATE.taskFilterProject=this.value; renderCurrentView();"><option value="ALL">Semua Project</option></select>';
+    return html.replace(anchor, projectSelect + anchor);
+  };
+
+  const baseRenderCurrentView = renderCurrentView;
+  renderCurrentView = function() {
+    baseRenderCurrentView();
+    const select = document.getElementById('taskProjectFilter');
+    if (!select || !APP_STATE.data) return;
+    const selected = APP_STATE.taskFilterProject || 'ALL';
+    const options = (APP_STATE.data.projects || []).map(function(project) {
+      return '<option value="' + escapeHtml(project.project_id) + '">' +
+        escapeHtml(project.title || project.project_id) + '</option>';
+    }).join('');
+    select.innerHTML = '<option value="ALL">Semua Project</option>' + options;
+    select.value = selected;
+  };})();
+</script>
 </body>
 </html>
