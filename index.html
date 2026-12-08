@@ -618,15 +618,15 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Goal Terkait (Opsional)</label>
+            <label class="form-label">Goal Induk (Opsional)</label>
             <select class="select" id="taskGoalId" onchange="onTaskGoalChange()">
               <option value="">-- Tanpa Goal --</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Project / PhD / Paper (Opsional)</label>
+            <label class="form-label">Rencana / Project (Opsional)</label>
             <select class="select" id="taskProjectId" onchange="onTaskProjectChange()">
-              <option value="">-- Tanpa Project --</option>
+              <option value="">-- Tanpa Rencana / Project --</option>
             </select>
           </div>
         </div>
@@ -3418,7 +3418,8 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           document.getElementById('taskTitle').value = task.title || '';
           document.getElementById('taskModule').value = task.module_source || 'General';
           document.getElementById('taskRefId').value = task.ref_id || '';
-          document.getElementById('taskGoalId').value = task.goal_id || '';
+          const linkedProject = (APP_STATE.data.projects || []).find(p => String(p.project_id) === String(task.project_id || ''));
+          document.getElementById('taskGoalId').value = task.goal_id || (linkedProject && linkedProject.goal_id) || '';
           onTaskGoalChange(task.project_id || '');
           document.getElementById('taskPriority').value = task.priority || 'Medium';
           document.getElementById('taskStatus').value = task.status || 'To Do';
@@ -3843,7 +3844,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
 
       const taskProjEl = document.getElementById('taskProjectId');
       if (taskProjEl) {
-        taskProjEl.innerHTML = ['<option value="">-- Tanpa Project --</option>'].concat(
+        taskProjEl.innerHTML = ['<option value="">-- Tanpa Rencana / Project --</option>'].concat(
           projects.map(p => `<option value="${escapeHtml(p.project_id)}">[${escapeHtml(p.project_type)}] ${escapeHtml(p.title)}</option>`)
         ).join('');
       }
@@ -3857,7 +3858,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
         : projects;
 
       const taskProjEl = document.getElementById('taskProjectId');
-      taskProjEl.innerHTML = ['<option value="">-- Tanpa Project --</option>'].concat(
+      taskProjEl.innerHTML = ['<option value="">-- Tanpa Rencana / Project --</option>'].concat(
         filtered.map(p => `<option value="${escapeHtml(p.project_id)}">[${escapeHtml(p.project_type)}] ${escapeHtml(p.title)}</option>`)
       ).join('');
 
@@ -4516,13 +4517,18 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
 
   function renderStage2PriorityCard(task, index, projectMap, todayStr) {
     const project = projectMap[String(task.project_id || '')];
+    const goalId = task.goal_id || (project && project.goal_id) || '';
+    const goal = ((APP_STATE.data && APP_STATE.data.goals) || []).find(function(item) {
+      return String(item.goal_id) === String(goalId);
+    });
     const estimate = getTaskPlannedMinutes(task);
     const context = project ? 'Project: ' + escapeHtml(project.title) : escapeHtml(task.module_source || 'General');
+    const goalContext = goal ? '<span class="stage2-chip">Goal: ' + escapeHtml(goal.title) + '</span>' : '';
     const editCall = "openTaskModal('" + escapeHtml(task.task_id) + "')";
     return '<article class="stage2-priority-card"><div class="stage2-priority-rank">0' + (index + 1) + '</div>' +
       '<div><div class="stage2-priority-title">' + escapeHtml(task.title) + '</div>' +
       '<div class="stage2-priority-context">' + getPriorityBadge(task.priority) + getModuleBadge(task.module_source) +
-      '<span>' + context + '</span><span>⏱ ' + escapeHtml(estimate ? formatDurationMinutes(estimate) : 'Estimasi belum diisi') +
+      '<span>' + context + '</span>' + goalContext + '<span>⏱ ' + escapeHtml(estimate ? formatDurationMinutes(estimate) : 'Estimasi belum diisi') +
       '</span>' + getStage2DueChip(task.due_date, todayStr) + '</div></div>' +
       '<div class="stage2-priority-actions"><button class="btn btn-secondary btn-sm" onclick="' + editCall + '">Edit</button></div></article>';
   }
@@ -4538,11 +4544,14 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       const project = (data.projects || []).find(function(item) {
         return String(item.project_id) === String(task.project_id || '');
       });
+      const goalId = task.goal_id || (project && project.goal_id) || '';
+      const goal = (data.goals || []).find(function(item) { return String(item.goal_id) === String(goalId); });
       const estimate = getTaskPlannedMinutes(task);
       return '- ' + String(task.title || '(tanpa judul)') + ' | Prioritas: ' + String(task.priority || 'Medium') +
         ' | Status: ' + String(task.status || 'To Do') + ' | Tenggat: ' + String(task.due_date || 'belum ditetapkan') +
         ' | Estimasi: ' + (estimate ? formatDurationMinutes(estimate) : 'belum ada') +
-        ' | Project: ' + (project ? String(project.title) : String(task.module_source || 'General'));
+        ' | Goal: ' + (goal ? String(goal.title) : 'mandiri') +
+        ' | Rencana: ' + (project ? String(project.title) : 'tanpa rencana');
     }).join('\n');
     const projectLines = projects.map(function(project) {
       return '- ' + String(project.title || '(tanpa nama)') + ' | Progres: ' + (Number(project.progress_pct) || 0) +
@@ -4750,6 +4759,10 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
     const project = ((APP_STATE.data && APP_STATE.data.projects) || []).find(function(item) {
       return String(item.project_id) === String(task.project_id || '');
     });
+    const goalId = task.goal_id || (project && project.goal_id) || '';
+    const goal = ((APP_STATE.data && APP_STATE.data.goals) || []).find(function(item) {
+      return String(item.goal_id) === String(goalId);
+    });
     const planned = getTaskPlannedMinutes(task);
     const actual = Number(task.actual_minutes) || 0;
     const id = escapeHtml(task.task_id);
@@ -4760,6 +4773,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       escapeHtml(task.title) + '</div><div class="task-meta">' + getModuleBadge(task.module_source) +
       getPriorityBadge(task.priority) + '<span>Status: <strong>' + escapeHtml(task.status) + '</strong></span>' +
       (project ? '<span class="stage2-chip">◈ ' + escapeHtml(project.title) + '</span>' : '') +
+      (goal ? '<span class="stage2-chip">◎ Goal: ' + escapeHtml(goal.title) + '</span>' : '') +
       (task.due_date ? '<span>📅 Due: ' + escapeHtml(task.due_date) + '</span>' : '') +
       (planned > 0 ? '<span>Est: ' + escapeHtml(formatDurationMinutes(planned)) + '</span>' : '') +
       (actual > 0 ? '<span>Aktual: ' + escapeHtml(formatDurationMinutes(actual)) + '</span>' : '') +
@@ -4808,7 +4822,120 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
     }).join('');
     select.innerHTML = '<option value="ALL">Semua Project</option>' + options;
     select.value = selected;
-  };})();
+  };
+
+  renderGoalsAndProjectsView = function() {
+    const data = APP_STATE.data || {};
+    const goals = data.goals || [];
+    const projects = data.projects || [];
+    const tasks = data.tasks || [];
+    const activeTasks = tasks.filter(function(task) { return task.status !== 'Done'; });
+    const projectMap = {};
+    projects.forEach(function(project) { projectMap[String(project.project_id)] = project; });
+    const standaloneTasks = activeTasks.filter(function(task) {
+      const parent = projectMap[String(task.project_id || '')];
+      return !task.goal_id && !task.project_id && !(parent && parent.goal_id);
+    });
+
+    const goalCards = goals.length ? goals.map(function(goal) {
+      const goalId = String(goal.goal_id);
+      const goalProjects = projects.filter(function(project) {
+        return String(project.goal_id || '') === goalId;
+      });
+      const projectIds = new Set(goalProjects.map(function(project) { return String(project.project_id); }));
+      const goalTasks = activeTasks.filter(function(task) {
+        const project = projectMap[String(task.project_id || '')];
+        return String(task.goal_id || '') === goalId ||
+          projectIds.has(String(task.project_id || '')) ||
+          (project && String(project.goal_id || '') === goalId);
+      });
+      const directTasks = goalTasks.filter(function(task) {
+        const project = projectMap[String(task.project_id || '')];
+        return String(task.goal_id || '') === goalId && (!project || String(project.goal_id || '') !== goalId);
+      });
+      const planHtml = goalProjects.length ? goalProjects.map(function(project) {
+        const projectId = String(project.project_id);
+        const projectTasks = activeTasks.filter(function(task) {
+          return String(task.project_id || '') === projectId;
+        });
+        const progress = Math.max(0, Math.min(100, Number(project.progress_pct) || 0));
+        const taskSummary = projectTasks.length
+          ? projectTasks.slice(0, 3).map(function(task) {
+              return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12px">' +
+                '<span>' + escapeHtml(task.title) + '</span><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+                escapeHtml(task.task_id) + '\')">Buka</button></div>';
+            }).join('')
+          : '<div class="stage2-panel-subtitle" style="margin-top:8px">Belum ada task dari rencana ini.</div>';
+        return '<article class="stage2-project-card"><div class="stage2-project-top"><div class="stage2-project-name">' +
+          escapeHtml(project.title || 'Rencana') + '</div><span class="stage2-chip">' +
+          escapeHtml(project.stage || project.project_type || 'Rencana') + '</span></div>' +
+          '<div class="stage2-project-meta">' + projectTasks.length + ' task aktif · ' + progress + '% selesai' +
+          (project.deadline ? ' · Tenggat ' + escapeHtml(project.deadline) : '') + '</div>' +
+          '<div class="stage2-project-next">Langkah berikutnya: ' + escapeHtml(project.next_milestone || 'Belum ditentukan') + '</div>' +
+          '<div class="stage2-project-progress"><span style="width:' + progress + '%"></span></div>' +
+          '<div style="margin-top:8px">' + taskSummary + '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+          '<button class="btn btn-primary btn-sm" onclick="triggerProjectNextAction(\'' + escapeHtml(project.project_id) +
+          '\')">＋ Task dari rencana</button><button class="btn btn-secondary btn-sm" onclick="openProjectModal(\'' +
+          escapeHtml(project.project_id) + '\')">Edit rencana</button></div></article>';
+      }).join('') : '<div class="stage2-empty">Belum ada rencana di bawah Goal ini. Tambahkan rencana agar langkah dan task bisa dikelola berurutan.</div>';
+      const directTaskHtml = directTasks.length ? directTasks.map(function(task) {
+        return '<div class="stage2-deadline-item"><div style="min-width:0"><div class="stage2-deadline-title">' +
+          escapeHtml(task.title) + '</div><div class="stage2-deadline-meta">Task langsung ke Goal · ' +
+          escapeHtml(task.status || 'To Do') + (task.due_date ? ' · Tenggat ' + escapeHtml(task.due_date) : '') +
+          '</div></div><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+          escapeHtml(task.task_id) + '\')">Edit</button></div>';
+      }).join('') : '<div class="stage2-panel-subtitle">Belum ada task langsung ke Goal ini.</div>';
+
+      return '<article class="card" style="margin-bottom:0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+        '<div><span class="badge badge-product">' + escapeHtml(goal.domain || 'General') + '</span>' +
+        '<div class="card-title" style="margin-top:8px">' + escapeHtml(goal.title || 'Goal') + '</div>' +
+        '<div class="stage2-panel-subtitle">' + escapeHtml(goal.horizon || 'Long-Term') + ' · ' +
+        escapeHtml(goal.status || 'Active') + (goal.target_date ? ' · Target ' + escapeHtml(goal.target_date) : '') + '</div></div>' +
+        '<span class="stage2-chip good">' + goalTasks.length + ' task aktif</span></div>' +
+        (goal.why_it_matters ? '<p class="stage2-panel-subtitle" style="margin-top:9px">' + escapeHtml(goal.why_it_matters) + '</p>' : '') +
+        '<div class="stage2-panel" style="margin-top:12px;padding:12px;background:var(--bg-app)">' +
+        '<div class="stage2-panel-title">Rencana / Project (' + goalProjects.length + ')</div>' +
+        '<div class="stage2-panel-subtitle" style="margin:4px 0 10px">Task yang dibuat dari rencana otomatis masuk ke Goal ini.</div>' +
+        '<div class="stage2-project-grid">' + planHtml + '</div></div>' +
+        '<div style="margin-top:12px"><div class="stage2-panel-title">Task langsung ke Goal</div>' +
+        '<div class="stage2-deadline-list" style="margin-top:6px">' + directTaskHtml + '</div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="btn btn-primary btn-sm" onclick="openProjectModal(\'\',\'' + escapeHtml(goal.goal_id) +
+        '\')">＋ Tambah rencana</button><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'\',{goal_id:\'' +
+        escapeHtml(goal.goal_id) + '\'})">＋ Task langsung ke Goal</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="openGoalModal(\'' + escapeHtml(goal.goal_id) +
+        '\')">Edit Goal</button></div></article>';
+    }).join('') : '<div class="stage2-empty">Belum ada Goal. Anda tetap bisa membuat task mandiri, atau mulai dengan Goal baru.</div>';
+
+    const standaloneHtml = standaloneTasks.length ? standaloneTasks.map(function(task) {
+      return '<div class="stage2-deadline-item"><div style="min-width:0"><div class="stage2-deadline-title">' +
+        escapeHtml(task.title) + '</div><div class="stage2-deadline-meta">Task mandiri · ' +
+        escapeHtml(task.status || 'To Do') + (task.due_date ? ' · Tenggat ' + escapeHtml(task.due_date) : '') +
+        '</div></div><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+        escapeHtml(task.task_id) + '\')">Edit / tautkan</button></div>';
+    }).join('') : '<div class="stage2-panel-subtitle">Tidak ada task mandiri yang belum ditautkan.</div>';
+
+    return '<div class="stage2-dashboard"><section class="stage2-hero"><div class="stage2-hero-copy">' +
+      '<span class="stage2-eyebrow">GOAL → RENCANA → TASK</span><h1>Goals &amp; Rencana</h1>' +
+      '<p>Turunkan setiap Goal menjadi rencana, lalu buat task dari rencana. Task mandiri tetap boleh dan bisa ditautkan belakangan.</p></div>' +
+      '<div class="stage2-hero-actions"><button class="btn stage2-btn-light" onclick="openGoalModal()">＋ Goal</button>' +
+      '<button class="btn stage2-btn-quiet" onclick="openTaskModal()">＋ Task mandiri</button></div></section>' +
+      '<section class="stage2-kpis"><article class="stage2-kpi"><div class="stage2-kpi-head"><span>Goal aktif</span></div>' +
+      '<strong class="stage2-kpi-value">' + goals.filter(function(goal) { return goal.status !== 'Completed' && goal.status !== 'Archived'; }).length +
+      '</strong><span class="stage2-kpi-note">Target utama</span></article><article class="stage2-kpi"><div class="stage2-kpi-head"><span>Rencana / Project</span></div>' +
+      '<strong class="stage2-kpi-value">' + projects.length + '</strong><span class="stage2-kpi-note">Bisa ditautkan ke Goal</span></article>' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Task aktif</span></div><strong class="stage2-kpi-value">' +
+      activeTasks.length + '</strong><span class="stage2-kpi-note">Di dalam atau di luar Goal</span></article>' +
+      '<article class="stage2-kpi"><div class="stage2-kpi-head"><span>Task mandiri</span></div><strong class="stage2-kpi-value">' +
+      standaloneTasks.length + '</strong><span class="stage2-kpi-note">Belum punya Goal / rencana</span></article></section>' +
+      '<section class="stage2-main-grid"><div class="stage2-project-grid">' + goalCards + '</div>' +
+      '<article class="stage2-panel"><div class="stage2-panel-head"><div><div class="stage2-panel-title">Task mandiri</div>' +
+      '<div class="stage2-panel-subtitle">Task ini tidak dipaksa masuk Goal. Pilih Edit / tautkan bila nanti sudah tahu Goal atau rencananya.</div></div>' +
+      '<button class="btn btn-secondary btn-sm" onclick="openTaskModal()">＋ Tambah task</button></div>' +
+      '<div class="stage2-deadline-list">' + standaloneHtml + '</div></article></section></div>';
+  };
+})();
 </script>
 </body>
 </html>
