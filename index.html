@@ -499,6 +499,7 @@
         </div>
         <div class="topbar-actions">
           <button class="btn btn-secondary btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+          <button class="btn btn-secondary btn-sm" onclick="changeApiToken()" title="Ganti token akses Apps Script">🔐 API Token</button>
           <button class="btn btn-secondary btn-sm" onclick="openIdeaModal()">+ Idea</button>
           <button class="btn btn-secondary btn-sm" onclick="openProductModal()">+ Product</button>
           <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Task</button>
@@ -591,6 +592,16 @@
           </div>
         </div>
 
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Estimasi Durasi (menit)</label>
+            <input type="number" class="input" id="taskEstimateMinutes" min="0" max="100000" step="15" placeholder="Contoh: 90">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Durasi Aktual (menit)</label>
+            <input type="number" class="input" id="taskActualMinutes" min="0" max="100000" step="15" placeholder="Isi setelah selesai">
+          </div>
+        </div>
         <div style="background:var(--bg-app); border:1px solid var(--border); padding:10px; border-radius:8px; margin-bottom:12px;">
           <div style="font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">
             🕒 Time-Blocking Kalender (Opsional — untuk Google Calendar & Outlook)
@@ -759,6 +770,7 @@
               <select class="select" id="contentStatus">
                 <option value="Idea">Idea</option>
                 <option value="Developing">Developing</option>
+              <option value="Backlog">Backlog</option>
                 <option value="Draft">Draft</option>
                 <option value="Ready to Publish">Ready to Publish</option>
                 <option value="Scheduled">Scheduled</option>
@@ -1178,73 +1190,91 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // === JEMBATAN GITHUB PAGES KE GOOGLE APPS SCRIPT ===
-    // GANTI URL DI BAWAH DENGAN URL DEPLOYMENT /exec TERBARU MILIKMU:
+    // === TOKEN-PROTECTED GITHUB PAGES TO APPS SCRIPT BRIDGE ===
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz3XPVtfvf3KtVeXMgCF5SIeYMGAGml9cRYk2m4ZW79ZNO7Za_Vw1G_6WYB0Qy0whM3/exec";
+    const API_TOKEN_SESSION_KEY = "mcc_api_token";
 
-    if (typeof window.google === "undefined") {
-      window.google = {
-        script: {
-          url: {
-            getLocation: function(cb) {
-              const params = {};
-              new URLSearchParams(window.location.search).forEach((v, k) => { params[k] = v; });
-              cb({ parameter: params });
-            }
-          },
-          run: new Proxy({}, {
-            get: function(_, prop) {
-              if (prop === "withSuccessHandler" || prop === "withFailureHandler") {
-                return function(fn) {
-                  return createRunner(prop === "withSuccessHandler" ? fn : null, prop === "withFailureHandler" ? fn : null);
-                };
-              }
-              return createRunner(null, null)[prop];
-            }
-          })
-        }
-      };
-
-      function createRunner(onSuccess, onFailure) {
-        return new Proxy({}, {
-          get: function(_, prop) {
-            if (prop === "withSuccessHandler") return (fn) => createRunner(fn, onFailure);
-            if (prop === "withFailureHandler") return (fn) => createRunner(onSuccess, fn);
-            return function(...args) {
-              const isReadOnly = (prop === "getDashboardBootstrap" && args.length === 0);
-              const req = isReadOnly
-                ? fetch(GAS_API_URL + "?action=" + encodeURIComponent(prop), { redirect: "follow" })
-                : fetch(GAS_API_URL, {
-                    method: "POST",
-                    redirect: "follow",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ fn: prop, args: args })
-                  });
-
-              req
-                .then(async r => {
-                  const text = await r.text();
-                  try {
-                    return JSON.parse(text);
-                  } catch (e) {
-                    throw new Error("Respons bukan JSON. Cek izin 'Anyone' di Apps Script. Cuplikan: " + text.slice(0, 120));
-                  }
-                })
-                .then(data => {
-                  if (data.ok) {
-                    if (onSuccess) onSuccess(data.result);
-                  } else {
-                    if (onFailure) onFailure(new Error(data.error || "Terjadi kesalahan di server"));
-                  }
-                })
-                .catch(err => {
-                  if (onFailure) onFailure(err);
-                });
-            };
-          }
-        });
+    function getApiToken() {
+      let token = sessionStorage.getItem(API_TOKEN_SESSION_KEY) || "";
+      if (!token) {
+        token = window.prompt("Masukkan API_TOKEN dari Script Properties Apps Script:");
+        if (token) sessionStorage.setItem(API_TOKEN_SESSION_KEY, token.trim());
       }
+      return token ? token.trim() : "";
     }
+
+    function changeApiToken() {
+      const token = window.prompt("Masukkan API_TOKEN baru dari Script Properties Apps Script:");
+      if (!token) return;
+      sessionStorage.setItem(API_TOKEN_SESSION_KEY, token.trim());
+      loadDashboard();
+    }
+
+    window.google = {
+      script: {
+        url: {
+          getLocation: function(callback) {
+            const params = {};
+            new URLSearchParams(window.location.search).forEach((value, key) => { params[key] = value; });
+            callback({ parameter: params });
+          }
+        },
+        run: new Proxy({}, {
+          get: function(_, prop) {
+            if (prop === "withSuccessHandler" || prop === "withFailureHandler") {
+              return function(fn) {
+                return createRunner(prop === "withSuccessHandler" ? fn : null, prop === "withFailureHandler" ? fn : null);
+              };
+            }
+            return createRunner(null, null)[prop];
+          }
+        })
+      }
+    };
+
+    function createRunner(onSuccess, onFailure) {
+      return new Proxy({}, {
+        get: function(_, prop) {
+          if (prop === "withSuccessHandler") return function(fn) { return createRunner(fn, onFailure); };
+          if (prop === "withFailureHandler") return function(fn) { return createRunner(onSuccess, fn); };
+          return function() {
+            const args = Array.prototype.slice.call(arguments);
+            const token = getApiToken();
+            if (!token) {
+              if (onFailure) onFailure(new Error("Token akses diperlukan."));
+              return;
+            }
+            fetch(GAS_API_URL, {
+              method: "POST",
+              redirect: "follow",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ fn: prop, args: args, token: token })
+            })
+              .then(function(response) { return response.text(); })
+              .then(function(text) {
+                let data;
+                try {
+                  data = JSON.parse(text);
+                } catch (error) {
+                  throw new Error("Respons bukan JSON. Periksa URL deployment Apps Script dan izin Web App.");
+                }
+                if (!data.ok) {
+                  const message = data.error || "Terjadi kesalahan di server.";
+                  if (/akses ditolak|token tidak valid/i.test(message)) {
+                    sessionStorage.removeItem(API_TOKEN_SESSION_KEY);
+                  }
+                  throw new Error(message);
+                }
+                if (onSuccess) onSuccess(data.result);
+              })
+              .catch(function(error) {
+                if (onFailure) onFailure(error);
+              });
+          };
+        }
+      });
+    }
+    // === END TOKEN-PROTECTED BRIDGE ===
     // === AKHIR JEMBATAN ===
 
     const APP_STATE = {
@@ -1492,153 +1522,238 @@
 
     /* ==================== TODAY'S FOCUS ==================== */
 
+    function getDateOffsetString(dateStr, offsetDays) {
+      const date = new Date(dateStr + "T12:00:00");
+      date.setDate(date.getDate() + offsetDays);
+      return date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0");
+    }
+
+    function formatDurationMinutes(value) {
+      const minutes = Math.max(0, Math.round(Number(value) || 0));
+      const hours = Math.floor(minutes / 60);
+      const remainder = minutes % 60;
+      if (!hours) return remainder + " menit";
+      if (!remainder) return hours + " jam";
+      return hours + " jam " + remainder + " menit";
+    }
+
+    function getDashboardTaskScore(task, todayStr) {
+      const priorityScore = { High: 300, Medium: 200, Low: 100 };
+      let score = priorityScore[task.priority] || 100;
+      if (task.status === "Blocked") score += 450;
+      if (task.status === "In Progress") score += 100;
+      if (task.due_date) {
+        if (task.due_date < todayStr) {
+          const daysLate = Math.floor((Date.parse(todayStr + "T12:00:00") - Date.parse(task.due_date + "T12:00:00")) / 86400000);
+          score += 1000 + Math.min(daysLate, 30) * 10;
+        } else {
+          const daysLeft = Math.floor((Date.parse(task.due_date + "T12:00:00") - Date.parse(todayStr + "T12:00:00")) / 86400000);
+          if (daysLeft === 0) score += 800;
+          else if (daysLeft <= 3) score += 550;
+          else if (daysLeft <= 7) score += 300;
+        }
+      }
+      if (String(task.scheduled_start || "").startsWith(todayStr)) score += 250;
+      return score;
+    }
+
+    function getTaskPlannedMinutes(task) {
+      const estimate = Number(task.estimate_minutes) || 0;
+      if (estimate > 0) return estimate;
+      if (!task.scheduled_start || !task.scheduled_end) return 0;
+      const start = Date.parse(String(task.scheduled_start).replace(" ", "T"));
+      const end = Date.parse(String(task.scheduled_end).replace(" ", "T"));
+      return Number.isFinite(start) && Number.isFinite(end) && end > start
+        ? Math.round((end - start) / 60000)
+        : 0;
+    }
+
+    function handleSaveDailyCapacity() {
+      const input = document.getElementById("todayCapacityHours");
+      if (!input.value.trim()) {
+        showToast('Isi kapasitas yang tersedia hari ini.');
+        return;
+      }
+      const hours = Number(input.value);
+      if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
+        showToast("Masukkan kapasitas antara 0 dan 24 jam.");
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function() {
+          showToast("Kapasitas hari ini tersimpan.");
+          loadDashboard();
+        })
+        .withFailureHandler(function(error) {
+          showToast("Gagal menyimpan kapasitas: " + error.message);
+        })
+        .setDailyCapacity({
+          date: APP_STATE.data.todayStr,
+          available_minutes: Math.round(hours * 60)
+        });
+    }
     function renderTodayView() {
-      const { todayStr, todayRoutines, tasks, products, contents, neglectedIdeasCount } = APP_STATE.data;
-
-      const activeTasks = tasks.filter(t => t.status !== 'Done');
-      const overdueTasks = activeTasks.filter(t => t.due_date && t.due_date < todayStr);
-      const todayTasks = activeTasks.filter(t =>
-        t.due_date === todayStr ||
-        String(t.scheduled_start || '').startsWith(todayStr) ||
-        t.priority === 'High'
-      );
-      const inProgressTasks = tasks.filter(t => t.status === 'In Progress');
-      const scheduledTodayContent = (contents || []).filter(c =>
-        c.status !== 'Published' && String(c.scheduled_at || '').startsWith(todayStr)
-      );
-
+      const data = APP_STATE.data;
+      const todayStr = data.todayStr;
+      const todayRoutines = data.todayRoutines || [];
+      const tasks = data.tasks || [];
+      const products = data.products || [];
+      const contents = data.contents || [];
+      const projects = data.projects || [];
+      const activeTasks = tasks.filter(function(task) { return task.status !== "Done"; });
+      const overdueTasks = activeTasks.filter(function(task) { return task.due_date && task.due_date < todayStr; });
+      const dueLimit = getDateOffsetString(todayStr, 7);
+      const dueWithin7 = activeTasks.filter(function(task) {
+        return task.due_date && task.due_date >= todayStr && task.due_date <= dueLimit;
+      }).sort(function(a, b) {
+        return String(a.due_date).localeCompare(String(b.due_date));
+      });
+      const topTasks = activeTasks.slice().sort(function(a, b) {
+        const scoreDiff = getDashboardTaskScore(b, todayStr) - getDashboardTaskScore(a, todayStr);
+        if (scoreDiff) return scoreDiff;
+        return String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31"));
+      }).slice(0, 3);
+      const inProgressTasks = tasks.filter(function(task) { return task.status === "In Progress"; });
+      const scheduledTodayContent = contents.filter(function(item) {
+        return item.status !== "Published" && String(item.scheduled_at || "").startsWith(todayStr);
+      });
+      const activeProjects = projects.filter(function(project) {
+        return project.status !== "Completed" && project.status !== "Archived";
+      }).sort(function(a, b) {
+        return String(a.deadline || "9999-12-31").localeCompare(String(b.deadline || "9999-12-31"));
+      });
+      const capacityTasks = activeTasks.filter(function(task) {
+        return String(task.scheduled_start || "").startsWith(todayStr) ||
+          (!task.scheduled_start && task.due_date === todayStr);
+      });
+      const plannedMinutes = capacityTasks.reduce(function(total, task) {
+        return total + getTaskPlannedMinutes(task);
+      }, 0);
+      const availableMinutes = data.dailyCapacityMinutes;
+      const capacityValue = availableMinutes === null || availableMinutes === undefined
+        ? ""
+        : String(Math.round(Number(availableMinutes) / 60 * 100) / 100).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
+      const remainingText = availableMinutes === null || availableMinutes === undefined
+        ? "Isi kapasitas harian untuk melihat sisa waktu."
+        : (plannedMinutes > Number(availableMinutes)
+          ? "Melebihi kapasitas " + formatDurationMinutes(plannedMinutes - Number(availableMinutes))
+          : "Sisa " + formatDurationMinutes(Number(availableMinutes) - plannedMinutes));
       const routineHtml = todayRoutines.length
-        ? todayRoutines.map(r => `
-            <div class="task-item">
-              <div>
-                <div class="task-title">${escapeHtml(r.activity_name)}</div>
-                <div class="task-meta">
-                  ${getModuleBadge(r.focus_category)}
-                  <span>🕒 ${escapeHtml(r.start_time)} - ${escapeHtml(r.end_time)} WIB</span>
-                </div>
-              </div>
-            </div>
-          `).join('')
+        ? todayRoutines.map(function(routine) {
+            return '<div class="task-item"><div><div class="task-title">' +
+              escapeHtml(routine.activity_name) + '</div><div class="task-meta">' +
+              getModuleBadge(routine.focus_category) + '<span>🕒 ' +
+              escapeHtml(routine.start_time) + ' - ' + escapeHtml(routine.end_time) +
+              ' WIB</span></div></div></div>';
+          }).join("")
         : '<div class="empty-state">Tidak ada jadwal rutin aktif hari ini.</div>';
-
-      const priorityHtml = todayTasks.length
-        ? todayTasks.slice(0, 6).map(t => renderTaskRow(t, true)).join('')
-        : '<div class="empty-state">Semua prioritas hari ini sudah beres!</div>';
-
+      const priorityHtml = topTasks.length
+        ? topTasks.map(function(task) { return renderTaskRow(task, true); }).join("")
+        : '<div class="empty-state">Tidak ada tugas terbuka.</div>';
       const overdueHtml = overdueTasks.length
-        ? overdueTasks.map(t => `
-            <div class="task-item">
-              <div>
-                <div class="task-title" style="color:var(--color-danger)">${escapeHtml(t.title)}</div>
-                <div class="task-meta">
-                  ${getModuleBadge(t.module_source)}
-                  <span>Due: ${escapeHtml(t.due_date)}</span>
-                </div>
-              </div>
-              <button class="btn btn-secondary btn-sm" onclick="openTaskModal('${t.task_id}')">Reschedule</button>
-            </div>
-          `).join('')
-        : '<div class="empty-state">Tidak ada tugas terlambat (overdue).</div>';
+        ? overdueTasks.slice(0, 5).map(function(task) {
+            return '<div class="task-item"><div><div class="task-title" style="color:var(--color-danger)">' +
+              escapeHtml(task.title) + '</div><div class="task-meta">' +
+              getModuleBadge(task.module_source) + '<span>Due: ' + escapeHtml(task.due_date) +
+              '</span></div></div><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+              escapeHtml(task.task_id) + '\')">Reschedule</button></div>';
+          }).join("")
+        : '<div class="empty-state">Tidak ada tugas overdue.</div>';
+      const dueSoonHtml = dueWithin7.length
+        ? dueWithin7.slice(0, 5).map(function(task) {
+            return '<div class="task-item"><div><div class="task-title">' + escapeHtml(task.title) +
+              '</div><div class="task-meta">' + getModuleBadge(task.module_source) +
+              getPriorityBadge(task.priority) + '<span>Due: ' + escapeHtml(task.due_date) +
+              '</span></div></div><button class="btn btn-secondary btn-sm" onclick="openTaskModal(\'' +
+              escapeHtml(task.task_id) + '\')">Buka</button></div>';
+          }).join("")
+        : '<div class="empty-state">Tidak ada tenggat dalam 7 hari.</div>';
+      const projectHtml = activeProjects.length
+        ? activeProjects.slice(0, 4).map(function(project) {
+            const progress = Math.max(0, Math.min(100, Number(project.progress_pct) || 0));
+            const projectTasks = activeTasks.filter(function(task) {
+              return String(task.project_id || "") === String(project.project_id);
+            }).length;
+            const isLate = project.deadline && project.deadline < todayStr;
+            return '<div class="task-item"><div style="flex:1;min-width:0"><div class="task-title">' +
+              escapeHtml(project.title) + '</div><div class="task-meta"><span>' +
+              escapeHtml(project.project_type || "Project") + '</span>' +
+              (project.deadline ? '<span>Deadline: ' + escapeHtml(project.deadline) + '</span>' : '') +
+              (isLate ? '<span class="badge badge-high">Overdue</span>' : '') +
+              '<span>' + projectTasks + ' task terbuka</span></div><div class="progress-wrap">' +
+              '<div class="progress-fill" style="width:' + progress + '%"></div></div></div>' +
+              '<strong>' + progress + '%</strong></div>';
+          }).join("")
+        : '<div class="empty-state">Belum ada project aktif. Tambahkan di Goals & Roadmap.</div>';
+      const productsHtml = products.map(function(product) {
+        const progress = Math.max(0, Math.min(100, Number(product.progress_pct) || 0));
+        return '<div style="margin-bottom:12px;cursor:pointer" onclick="navigateTo(\'products\')">' +
+          '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">' +
+          '<span>' + escapeHtml(product.product_name) + '</span><span>' + progress + '% (' +
+          escapeHtml(product.stage) + ')</span></div><div class="progress-wrap"><div class="progress-fill" style="width:' +
+          progress + '%"></div></div></div>';
+      }).join("") || '<div class="empty-state">Belum ada produk digital.</div>';
+      const contentHtml = scheduledTodayContent.length
+        ? scheduledTodayContent.map(function(item) {
+            return '<div class="task-item"><div><div class="task-title">' +
+              escapeHtml(item.hook) + '</div><div class="task-meta">' +
+              getModuleBadge(item.account) + '<span>🕒 ' +
+              escapeHtml(item.scheduled_at) + '</span></div></div>' +
+              '<button class="btn btn-secondary btn-sm" onclick="openContentModal(\'' +
+              escapeHtml(normalizeAccount(item.account)) + '\',\'' +
+              escapeHtml(item.content_id) + '\')">Buka</button></div>';
+          }).join("")
+        : '<div class="empty-state">Tidak ada konten terjadwal hari ini.</div>';
+      const capacityMessage = availableMinutes === null || availableMinutes === undefined
+        ? '<div class="task-meta">Masukkan kapasitas harian untuk melihat sisa waktu.</div>'
+        : '<div class="task-meta">Rencana kerja: <strong>' + formatDurationMinutes(plannedMinutes) +
+          '</strong> dari <strong>' + formatDurationMinutes(availableMinutes) +
+          '</strong>. ' + escapeHtml(remainingText) + '</div>';
 
-      const productsHtml = products.map(p => `
-        <div style="margin-bottom:12px; cursor:pointer;" onclick="navigateTo('products')">
-          <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
-            <span>${escapeHtml(p.product_name)}</span>
-            <span>${Number(p.progress_pct) || 0}% (${escapeHtml(p.stage)})</span>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-fill" style="width:${Number(p.progress_pct) || 0}%"></div>
-          </div>
-        </div>
-      `).join('') || '<div class="empty-state">Belum ada produk digital aktif.</div>';
+      return '<div class="card"><div class="card-header"><div class="card-title">⚡ Quick Idea Capture</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'ideas\')">Buka Idea Bank (' +
+        (data.ideas || []).length + ') →</button></div><form class="quick-bar" onsubmit="handleQuickIdea(event)">' +
+        '<input type="text" class="input" id="quickIdeaTitle" placeholder="Tulis ide konten, riset, atau produk digital..." required>' +
+        '<select class="select" id="quickIdeaCategory"><option value="Personal Threads">Personal Threads</option>' +
+        '<option value="Dev.Impact">Dev.Impact</option><option value="Digital Product">Digital Product</option>' +
+        '<option value="General">General</option></select><button type="submit" class="btn btn-primary" id="btnQuickIdea">Simpan Ide</button></form></div>' +
 
-      return `
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">⚡ Quick Idea Capture</div>
-            <button class="btn btn-secondary btn-sm" onclick="navigateTo('ideas')">Buka Idea Bank (${(APP_STATE.data.ideas || []).length}) →</button>
-          </div>
-          <form class="quick-bar" onsubmit="handleQuickIdea(event)">
-            <input type="text" class="input" id="quickIdeaTitle" placeholder="Tulis ide konten, riset, atau produk digital..." required>
-            <select class="select" id="quickIdeaCategory">
-              <option value="Personal Threads">Personal Threads</option>
-              <option value="Dev.Impact">Dev.Impact</option>
-              <option value="Digital Product">Digital Product</option>
-              <option value="General">General</option>
-            </select>
-            <button type="submit" class="btn btn-primary" id="btnQuickIdea">Simpan Ide</button>
-          </form>
-        </div>
+        '<div class="section-label">Executive overview</div><div class="grid-4">' +
+        '<div class="kpi-box"><div class="kpi-label">Tugas overdue</div><div class="kpi-value" style="color:var(--color-danger)">' +
+        overdueTasks.length + '</div></div><div class="kpi-box"><div class="kpi-label">Tenggat 7 hari</div><div class="kpi-value">' +
+        dueWithin7.length + '</div></div><div class="kpi-box"><div class="kpi-label">Project aktif</div><div class="kpi-value" style="color:var(--color-product)">' +
+        activeProjects.length + '</div></div><div class="kpi-box"><div class="kpi-label">Tugas terbuka</div><div class="kpi-value">' +
+        activeTasks.length + '</div></div></div>' +
 
-        <div class="section-label">1. What Should I Do Today?</div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">Fokus Jadwal & Konten Hari Ini</div>
-              <button class="btn btn-secondary btn-sm" onclick="navigateTo('tasks')">Kalender →</button>
-            </div>
-            ${routineHtml}
-            ${scheduledTodayContent.length ? `
-              <div style="border-top:1px solid var(--border); margin-top:8px; padding-top:8px;">
-                <div style="font-size:11.5px; font-weight:700; color:var(--text-secondary);">Konten Terjadwal Hari Ini:</div>
-                ${scheduledTodayContent.map(c => `
-                  <div class="task-item">
-                    <div>
-                      <div class="task-title">${escapeHtml(c.hook)}</div>
-                      <div class="task-meta">${getModuleBadge(c.account)} <span>🕒 ${escapeHtml(c.scheduled_at)}</span></div>
-                    </div>
-                    <button class="btn btn-secondary btn-sm" onclick="openContentModal('${normalizeAccount(c.account)}', '${c.content_id}')">Buka</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-          </div>
+        '<div class="grid-2"><div class="card"><div class="card-header"><div class="card-title">🎯 3 Prioritas Utama</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="APP_STATE.taskTab=\'list\';navigateTo(\'tasks\')">Semua Tugas →</button></div>' +
+        priorityHtml + '</div><div class="card"><div class="card-header"><div class="card-title">⏱️ Kapasitas Hari Ini</div></div>' +
+        '<div class="form-row"><div class="form-group"><label class="form-label">Waktu tersedia hari ini (jam)</label>' +
+        '<input type="number" class="input" id="todayCapacityHours" min="0" max="24" step="0.25" value="' +
+        escapeHtml(capacityValue) + '" placeholder="Contoh: 3.5"></div><div class="form-group" style="display:flex;align-items:end">' +
+        '<button class="btn btn-primary" type="button" onclick="handleSaveDailyCapacity()">Simpan kapasitas</button></div></div>' +
+        '<div class="task-meta">Estimasi dari task yang dijadwalkan atau jatuh tempo hari ini; waktu yang belum diperkirakan tidak dihitung.</div>' +
+        capacityMessage + '</div></div>' +
 
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">Prioritas Tugas Hari Ini (${todayTasks.length})</div>
-              <button class="btn btn-secondary btn-sm" onclick="APP_STATE.taskTab='list'; navigateTo('tasks');">Semua Tugas →</button>
-            </div>
-            ${priorityHtml}
-          </div>
-        </div>
+        '<div class="grid-2"><div class="card"><div class="card-header"><div class="card-title">⚠️ Perlu Perhatian</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'tasks\')">Kalender →</button></div>' + overdueHtml +
+        '<div class="card-header" style="margin-top:12px"><div class="card-title">Deadline Berikutnya</div></div>' + dueSoonHtml + '</div>' +
+        '<div class="card"><div class="card-header"><div class="card-title">📁 Progres Project Aktif</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'goals\')">Goals & Projects →</button></div>' +
+        projectHtml + '</div></div>' +
 
-        <div class="grid-2">
-          <div>
-            <div class="section-label">2. What Is Currently In Progress?</div>
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">Progres Produk & Tugas Berjalan</div>
-                <button class="btn btn-secondary btn-sm" onclick="navigateTo('products')">Kelola Produk →</button>
-              </div>
-              ${productsHtml}
-              <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:8px;">
-                <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:6px;">
-                  Tugas In Progress (${inProgressTasks.length})
-                </div>
-                ${inProgressTasks.length
-                  ? inProgressTasks.map(t => renderTaskRow(t, true)).join('')
-                  : '<div class="empty-state">Belum ada tugas berstatus In Progress.</div>'}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div class="section-label">3. What Am I Neglecting?</div>
-            <div class="card ${overdueTasks.length || neglectedIdeasCount ? 'card-alert' : ''}">
-              <div class="card-header">
-                <div class="card-title">Perhatian & Keterlambatan</div>
-                <button class="btn btn-secondary btn-sm" onclick="navigateTo('weekly')">Weekly Review →</button>
-              </div>
-              <div style="padding:8px 12px; background:var(--surface-muted); border-radius:7px; margin-bottom:10px; font-size:13px; display:flex; justify-content:space-between; align-items:center;">
-                <span>💡 <strong>${neglectedIdeasCount} ide</strong> &gt; 7 hari belum diolah.</span>
-                <button class="btn btn-secondary btn-sm" onclick="navigateTo('ideas')">Tinjau</button>
-              </div>
-              ${overdueHtml}
-            </div>
-          </div>
-        </div>
-      `;
+        '<div class="grid-2"><div class="card"><div class="card-header"><div class="card-title">Jadwal Fokus & Konten Hari Ini</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'tasks\')">Kalender →</button></div>' + routineHtml + contentHtml + '</div>' +
+        '<div class="card"><div class="card-header"><div class="card-title">Progres Produk & Tugas Berjalan</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="navigateTo(\'products\')">Kelola Produk →</button></div>' + productsHtml +
+        '<div class="task-meta">Tugas In Progress (' + inProgressTasks.length + ')</div>' +
+        (inProgressTasks.length ? inProgressTasks.slice(0, 4).map(function(task) {
+          return renderTaskRow(task, true);
+        }).join("") : '<div class="empty-state">Belum ada tugas berstatus In Progress.</div>') +
+        '<div class="task-meta" style="margin-top:10px">Ide belum diolah lebih dari 7 hari: ' +
+        (Number(data.neglectedIdeasCount) || 0) + '</div></div></div>';
     }
 
     /* ==================== MODULE 1: IDEA MANAGEMENT ==================== */
@@ -2625,7 +2740,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       return `
         <div class="grid-4">
           <div class="kpi-box">
-            <div class="kpi-label">Rasio Tugas Selesai</div>
+            <div class="kpi-label">Rasio Selesai (semua data)</div>
             <div class="kpi-value" style="color:var(--color-success);">${snap.taskRate}%</div>
           </div>
           <div class="kpi-box">
@@ -3237,6 +3352,8 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           document.getElementById('taskStatus').value = task.status || 'To Do';
           document.getElementById('taskDueDate').value = task.due_date || '';
           document.getElementById('taskReminder').value = task.reminder_minutes || 15;
+          document.getElementById('taskEstimateMinutes').value = task.estimate_minutes || '';
+          document.getElementById('taskActualMinutes').value = task.actual_minutes || '';
           document.getElementById('taskSchedStart').value = toDatetimeLocalValue(task.scheduled_start);
           document.getElementById('taskSchedEnd').value = toDatetimeLocalValue(task.scheduled_end);
           document.getElementById('taskMilestone').checked =
@@ -3273,6 +3390,8 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
         priority: document.getElementById('taskPriority').value,
         status: document.getElementById('taskStatus').value,
         due_date: document.getElementById('taskDueDate').value,
+        estimate_minutes: document.getElementById('taskEstimateMinutes').value,
+        actual_minutes: document.getElementById('taskActualMinutes').value,
         reminder_minutes: Number(document.getElementById('taskReminder').value) || 15,
         scheduled_start: sStart ? sStart.replace('T', ' ') : '',
         scheduled_end: sEnd ? sEnd.replace('T', ' ') : '',
