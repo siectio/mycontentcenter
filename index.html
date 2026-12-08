@@ -1215,6 +1215,34 @@
             <input type="date" class="input" id="projectDeadline">
           </div>
         </div>
+        <div class="form-group" style="padding:10px;background:var(--bg-app);border:1px solid var(--border);border-radius:8px;">
+          <label class="form-label">Pengingat &amp; blok kerja Google Calendar</label>
+          <select class="select" id="projectScheduleMode" onchange="toggleProjectScheduleFields()">
+            <option value="manual">Manual — saya atur jadwal task sendiri</option>
+            <option value="auto">Otomatis — blok fokus berulang untuk project ini</option>
+          </select>
+          <div class="stage2-panel-subtitle" style="margin-top:6px">Mode otomatis membuat blok fokus sampai tenggat project, dengan pop-up reminder 10 menit sebelumnya. Weekday 08.00–11.00 WIB; weekend mengikuti jam yang Anda pilih.</div>
+          <div id="projectAutoScheduleFields" style="display:none;margin-top:10px">
+            <div class="form-label">Hari untuk mengerjakan project ini</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin:7px 0 10px">
+              <label><input type="checkbox" class="project-schedule-day" value="Mon" onchange="toggleProjectWeekendFields()"> Sen</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Tue" onchange="toggleProjectWeekendFields()"> Sel</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Wed" onchange="toggleProjectWeekendFields()"> Rab</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Thu" onchange="toggleProjectWeekendFields()"> Kam</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Fri" onchange="toggleProjectWeekendFields()"> Jum</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Sat" onchange="toggleProjectWeekendFields()"> Sab</label>
+              <label><input type="checkbox" class="project-schedule-day" value="Sun" onchange="toggleProjectWeekendFields()"> Min</label>
+            </div>
+            <div id="projectWeekendSchedule" style="display:none">
+              <div class="form-label">Jam fokus weekend (diterapkan pada hari weekend yang dipilih)</div>
+              <div class="form-row">
+                <input type="time" class="input" id="projectWeekendStart" value="09:00" aria-label="Jam mulai weekend">
+                <input type="time" class="input" id="projectWeekendEnd" value="12:00" aria-label="Jam selesai weekend">
+              </div>
+            </div>
+            <div class="stage2-panel-subtitle">Pilih minimal satu hari dan isi tenggat project agar jadwal berulang dapat dibuat.</div>
+          </div>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Calon Pembimbing / Co-authors</label>
@@ -2848,7 +2876,7 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
     /* ==================== MODULE 6: SETTINGS & DB ==================== */
 
     function renderSettingsView() {
-      const { spreadsheetUrl, allRoutines, reminders, settings } = APP_STATE.data;
+      const { spreadsheetUrl, allRoutines, reminders, settings, dailyCalendarReminderEnabled, dailyCalendarReminderTime } = APP_STATE.data;
 
       const settingRows = Object.keys(settings || {}).map(k => `
         <div class="task-item">
@@ -2896,6 +2924,24 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
             </div>
           </div>
           ${settingRows}
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Pengingat harian Google Calendar</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Membuat event berulang setiap hari agar Anda ingat membuka dashboard dan mengecek task, tenggat, serta rencana fokus. Tidak melacak aktivitas kerja.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+            <label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="dailyGcalReminderEnabled" ${dailyCalendarReminderEnabled ? 'checked' : ''}> Aktif</label>
+            <div class="form-group" style="margin:0;max-width:180px">
+              <label class="form-label">Waktu reminder (WIB)</label>
+              <input type="time" class="input" id="dailyGcalReminderTime" value="${escapeHtml(dailyCalendarReminderTime || '07:30')}">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="handleSaveDailyCalendarReminder()">Simpan pengingat</button>
+          </div>
+          <div class="stage2-panel-subtitle" style="margin-top:8px">Event berlangsung 15 menit setiap hari, dengan pop-up 10 menit sebelumnya.</div>
         </div>
 
         <div class="grid-2">
@@ -3769,6 +3815,19 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
         .setupAutomationTriggers();
     }
 
+    function handleSaveDailyCalendarReminder() {
+      const enabled = document.getElementById('dailyGcalReminderEnabled').checked;
+      const time = document.getElementById('dailyGcalReminderTime').value || '07:30';
+      showToast(enabled ? 'Menyimpan pengingat harian ke Google Calendar...' : 'Menonaktifkan pengingat harian Google Calendar...');
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.enabled ? 'Pengingat GCal harian aktif pukul ' + res.time + ' WIB.' : 'Pengingat GCal harian dinonaktifkan.');
+          loadDashboard();
+        })
+        .withFailureHandler(err => showToast('Gagal menyimpan pengingat GCal: ' + err.message))
+        .setDailyCalendarReminder({ enabled: enabled, time: time });
+    }
+
     /* ==================== UTILITIES ==================== */
 
     function toDatetimeLocalValue(str) {
@@ -4338,6 +4397,21 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
       if (paperBox) paperBox.style.display = (type === 'Paper') ? 'block' : 'none';
     }
 
+    function toggleProjectScheduleFields() {
+      const modeEl = document.getElementById('projectScheduleMode');
+      const fields = document.getElementById('projectAutoScheduleFields');
+      if (fields) fields.style.display = modeEl && modeEl.value === 'auto' ? 'block' : 'none';
+      toggleProjectWeekendFields();
+    }
+
+    function toggleProjectWeekendFields() {
+      const selectedWeekend = Array.from(document.querySelectorAll('.project-schedule-day:checked'))
+        .some(el => el.value === 'Sat' || el.value === 'Sun');
+      const fields = document.getElementById('projectWeekendSchedule');
+      const modeEl = document.getElementById('projectScheduleMode');
+      if (fields) fields.style.display = selectedWeekend && modeEl && modeEl.value === 'auto' ? 'block' : 'none';
+    }
+
     function openProjectModal(projectId, presetGoalId, presetType) {
       const form = document.getElementById('projectForm');
       form.reset();
@@ -4364,6 +4438,12 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           const pct = Number(proj.progress_pct) || 0;
           document.getElementById('projectProgress').value = pct;
           document.getElementById('projectProgressLabel').textContent = pct + '%';
+          document.getElementById('projectScheduleMode').value = proj.schedule_mode || 'manual';
+          document.querySelectorAll('.project-schedule-day').forEach(cb => {
+            cb.checked = String(proj.schedule_days || '').split(',').map(day => day.trim()).includes(cb.value);
+          });
+          document.getElementById('projectWeekendStart').value = proj.weekend_start || '09:00';
+          document.getElementById('projectWeekendEnd').value = proj.weekend_end || '12:00';
           document.getElementById('projectPaperPlan').value = proj.paper_plan || '';
           document.getElementById('projectNotes').value = proj.notes || '';
 
@@ -4383,11 +4463,29 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
           document.getElementById('projectGoalId').value = presetGoalId;
         }
       }
+      toggleProjectScheduleFields();
       document.getElementById('projectModal').classList.add('open');
     }
 
     function handleSaveProject(e) {
       e.preventDefault();
+      const scheduleMode = document.getElementById('projectScheduleMode').value || 'manual';
+      const scheduleDays = Array.from(document.querySelectorAll('.project-schedule-day:checked')).map(cb => cb.value);
+      const weekendSelected = scheduleDays.some(day => day === 'Sat' || day === 'Sun');
+      const weekendStart = document.getElementById('projectWeekendStart').value;
+      const weekendEnd = document.getElementById('projectWeekendEnd').value;
+      if (scheduleMode === 'auto' && !document.getElementById('projectDeadline').value) {
+        showToast('Isi tenggat project sebelum memilih jadwal otomatis.');
+        return;
+      }
+      if (scheduleMode === 'auto' && !scheduleDays.length) {
+        showToast('Pilih minimal satu hari untuk jadwal otomatis.');
+        return;
+      }
+      if (scheduleMode === 'auto' && weekendSelected && (!weekendStart || !weekendEnd || weekendEnd <= weekendStart)) {
+        showToast('Atur jam mulai dan selesai weekend dengan benar.');
+        return;
+      }
       const btn = document.getElementById('btnSaveProject');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
@@ -4408,16 +4506,33 @@ ${escapeHtml(r.next_week_priorities)}</div>` : ''}
         progress_pct: Number(document.getElementById('projectProgress').value) || 0,
         checklist_json: checkedList.join(', '),
         paper_plan: document.getElementById('projectPaperPlan').value.trim(),
-        notes: document.getElementById('projectNotes').value.trim()
+        notes: document.getElementById('projectNotes').value.trim(),
+        schedule_mode: scheduleMode,
+        schedule_days: scheduleDays.join(','),
+        weekend_start: weekendStart,
+        weekend_end: weekendEnd
       };
 
       google.script.run
-        .withSuccessHandler(() => {
-          btn.disabled = false;
-          btn.textContent = 'Simpan Project';
-          closeModal('projectModal');
-          showToast('Project berhasil disimpan.');
-          loadDashboard();
+        .withSuccessHandler(saved => {
+          google.script.run
+            .withSuccessHandler(calendarResult => {
+              btn.disabled = false;
+              btn.textContent = 'Simpan Project';
+              closeModal('projectModal');
+              showToast(calendarResult.createdSeries
+                ? 'Project tersimpan; reminder GCal dibuat untuk ' + calendarResult.scheduledDays.join(', ') + '.'
+                : 'Project tersimpan. Mode jadwal: ' + (scheduleMode === 'auto' ? 'otomatis tidak memiliki slot berikutnya sebelum tenggat.' : 'manual.'));
+              loadDashboard();
+            })
+            .withFailureHandler(err => {
+              btn.disabled = false;
+              btn.textContent = 'Simpan Project';
+              closeModal('projectModal');
+              showToast('Project tersimpan, tetapi sinkronisasi GCal gagal: ' + err.message);
+              loadDashboard();
+            })
+            .syncProjectToGoogleCalendar(saved.project_id);
         })
         .withFailureHandler(err => {
           btn.disabled = false;
